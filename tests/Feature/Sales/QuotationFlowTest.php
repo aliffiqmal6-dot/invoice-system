@@ -249,7 +249,7 @@ class QuotationFlowTest extends SalesTestCase
         ]))->assertSessionHasErrors(['items.0.description', 'items.0.quantity', 'items.0.unit_price', 'discount_value']);
 
         $this->actingAs($staff)->post('/quotations', $this->draftPayload($customer, ['items' => []]))
-            ->assertSessionHasErrors('items');
+            ->assertSessionHasErrors(['items' => 'Tambah sekurang-kurangnya satu item.']);
 
         $this->assertSame(0, Quotation::count());
     }

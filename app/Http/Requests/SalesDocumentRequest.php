@@ -74,6 +74,17 @@ class SalesDocumentRequest extends FormRequest
     /**
      * @return array<string, string>
      */
+    public function messages(): array
+    {
+        return [
+            'items.required' => __('Add at least one item.'),
+            'items.min' => __('Add at least one item.'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
     public function attributes(): array
     {
         return [

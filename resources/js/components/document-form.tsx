@@ -1,6 +1,6 @@
 import { Link, useForm } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { discountSen, formatSen, lineAmountSen, parseSen } from '@/lib/format';
 import { useT } from '@/lib/i18n';
 import { Button, Card, Field, Input, PageHeader, Select, Textarea } from './ui';
@@ -46,17 +46,18 @@ export interface DocumentFormProps {
     products: { id: number; sku: string; name: string; description: string | null; unit: string; unitPrice: string }[];
     defaults: { paymentTermsDays: number; quotationValidDays: number; hasBankDetails: boolean };
     canManageCustomers: boolean;
+    canManageProducts: boolean;
 }
 
 const emptyLine = (): LineInput => ({ product_id: null, description: '', details: '', quantity: '1', unit: '', unit_price: '' });
 
-export function DocumentForm({ type, document, initial, customers, products, defaults, canManageCustomers }: DocumentFormProps) {
+export function DocumentForm({ type, document, initial, customers, products, defaults, canManageCustomers, canManageProducts }: DocumentFormProps) {
     const t = useT();
     const isInvoice = type === 'invoice';
     const base = isInvoice ? '/invoices' : '/quotations';
     const form = useForm<DocumentInput>({
         ...initial,
-        items: initial.items.length ? initial.items : [emptyLine()],
+        items: initial.items,
         installments: isInvoice ? (initial.installments ?? []) : undefined,
     });
     const err = form.errors as Record<string, string | undefined>;
@@ -73,10 +74,26 @@ export function DocumentForm({ type, document, initial, customers, products, def
             form.data.items.map((l, i) => (i === index ? { ...l, ...patch } : l)),
         );
 
-    const pickProduct = (index: number, productId: string) => {
-        const p = products.find((x) => String(x.id) === productId);
-        if (!p) return setLine(index, { product_id: null });
-        setLine(index, { product_id: p.id, description: p.name, details: p.description ?? '', unit: p.unit, unit_price: p.unitPrice });
+    const [productSearch, setProductSearch] = useState('');
+    const needle = productSearch.trim().toLowerCase();
+    const matches = needle ? products.filter((p) => `${p.name} ${p.sku}`.toLowerCase().includes(needle)) : products;
+    const productById = (id: number | null) => products.find((p) => p.id === id);
+
+    // Adding the same product again increases its quantity instead of adding a duplicate line.
+    const addProduct = (productId: number) => {
+        const p = productById(productId);
+        if (!p) return;
+        const existing = form.data.items.findIndex((l) => l.product_id === p.id);
+        if (existing >= 0) {
+            const qty = form.data.items[existing]!.quantity;
+            const next = /^\d+$/.test(qty) ? String(Number(qty) + 1) : qty;
+            setLine(existing, { quantity: next });
+            return;
+        }
+        form.setData('items', [
+            ...form.data.items,
+            { product_id: p.id, description: p.name, details: p.description ?? '', quantity: '1', unit: p.unit, unit_price: p.unitPrice },
+        ]);
     };
 
     const submit = (e: FormEvent) => {
@@ -153,28 +170,74 @@ export function DocumentForm({ type, document, initial, customers, products, def
                             {err.items}
                         </p>
                     )}
+                    <div className="flex flex-col gap-3 rounded-md border border-line-strong bg-panel p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold">{t('Add from your products')}</span>
+                            {canManageProducts && (
+                                <Link href="/products/create" className="min-h-11 py-2 text-sm font-bold text-brand">
+                                    + {t('New product')}
+                                </Link>
+                            )}
+                        </div>
+                        {products.length === 0 ? (
+                            <p className="text-sm text-muted">
+                                {canManageProducts
+                                    ? t('No products yet. Set up your packages and add-ons first, then pick them here.')
+                                    : t('No products yet. Ask an Admin to set up the packages and add-ons.')}
+                            </p>
+                        ) : (
+                            <>
+                                {products.length > 6 && (
+                                    <label>
+                                        <span className="sr-only">{t('Search products')}</span>
+                                        <Input type="search" value={productSearch} onChange={(e) => setProductSearch(e.target.value)} placeholder={t('Search name or SKU')} />
+                                    </label>
+                                )}
+                                <ul className="grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
+                                    {matches.map((p) => {
+                                        const inDoc = form.data.items.find((l) => l.product_id === p.id);
+                                        return (
+                                            <li key={p.id}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => addProduct(p.id)}
+                                                    className="flex min-h-14 w-full items-center gap-3 rounded-sm border border-line bg-bg px-3 py-2 text-left hover:border-brand"
+                                                >
+                                                    <Plus aria-hidden className="size-5 shrink-0 text-brand" />
+                                                    <span className="flex min-w-0 grow flex-col">
+                                                        <span className="truncate font-bold">{p.name}</span>
+                                                        <span className="text-[13px] text-muted">
+                                                            RM {p.unitPrice} / {p.unit}
+                                                            {inDoc ? ` · ${t('in document: :qty', { qty: inDoc.quantity })}` : ''}
+                                                        </span>
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        );
+                                    })}
+                                    {matches.length === 0 && <li className="text-sm text-muted">{t('Nothing matches this search.')}</li>}
+                                </ul>
+                            </>
+                        )}
+                    </div>
+
+                    {form.data.items.length === 0 && (
+                        <p className="rounded-sm border border-dashed border-control p-4 text-center text-sm text-muted">
+                            {t('No items yet. Pick a product above, or add a custom line.')}
+                        </p>
+                    )}
+
                     <ol className="flex flex-col gap-3">
                         {form.data.items.map((line, i) => (
                             <li key={i} className="flex flex-col gap-3 rounded-md border border-line bg-bg p-3">
                                 <div className="flex items-center gap-2">
                                     <span className="text-sm font-bold text-muted">#{i + 1}</span>
-                                    {products.length > 0 && (
-                                        <label className="grow">
-                                            <span className="sr-only">{t('Product for line :n', { n: i + 1 })}</span>
-                                            <Select value={line.product_id ?? ''} onChange={(e) => pickProduct(i, e.target.value)} className="min-h-11">
-                                                <option value="">{t('Choose from products (optional)')}</option>
-                                                {products.map((p) => (
-                                                    <option key={p.id} value={p.id}>
-                                                        {p.name} · RM {p.unitPrice}
-                                                    </option>
-                                                ))}
-                                            </Select>
-                                        </label>
+                                    {line.product_id && productById(line.product_id) && (
+                                        <span className="truncate text-[13px] text-muted">{t('From product :sku', { sku: productById(line.product_id)!.sku })}</span>
                                     )}
                                     <button
                                         type="button"
                                         onClick={() => form.setData('items', form.data.items.filter((_, x) => x !== i))}
-                                        disabled={form.data.items.length === 1}
                                         aria-label={t('Remove line :n', { n: i + 1 })}
                                         className="ml-auto inline-flex size-11 items-center justify-center rounded-sm text-bad hover:bg-soft disabled:opacity-30"
                                     >
@@ -209,7 +272,7 @@ export function DocumentForm({ type, document, initial, customers, products, def
                     </ol>
                     <Button onClick={() => form.setData('items', [...form.data.items, emptyLine()])} className="self-start">
                         <Plus aria-hidden className="size-5" />
-                        {t('Add line')}
+                        {t('Add custom line')}
                     </Button>
 
                     <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-end">

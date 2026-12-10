@@ -256,6 +256,7 @@ abstract class SalesDocumentController extends Controller
                 'hasBankDetails' => filled($company->bank_account_no),
             ],
             'canManageCustomers' => $request->user()->can('create', Customer::class),
+            'canManageProducts' => $request->user()->can('create', Product::class),
         ];
     }
 }
