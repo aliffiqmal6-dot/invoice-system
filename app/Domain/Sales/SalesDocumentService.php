@@ -244,6 +244,7 @@ final class SalesDocumentService
             $invoice->forceFill([
                 'company_id' => $quotation->company_id,
                 'quotation_id' => $quotation->id,
+                'terms' => $quotation->company->invoice_terms,
                 'discount_type' => $quotation->discount_type,
                 'discount_value' => $quotation->discount_value,
                 'subtotal_sen' => $quotation->subtotal_sen,

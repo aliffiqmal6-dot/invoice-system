@@ -51,6 +51,9 @@ Route::middleware('auth')->group(function () {
 
         Route::get('settings/company', [CompanyController::class, 'edit'])->name('settings.company');
         Route::put('settings/company', [CompanyController::class, 'update'])->name('settings.company.update');
+        Route::post('settings/company/logo', [CompanyController::class, 'uploadLogo'])->name('settings.company.logo');
+        Route::delete('settings/company/logo', [CompanyController::class, 'removeLogo'])->name('settings.company.logo.remove');
+        Route::get('settings/company/logo', [CompanyController::class, 'showLogo'])->name('settings.company.logo.show');
 
         Route::get('settings/users', [UserController::class, 'index'])->name('settings.users');
         Route::post('settings/users', [UserController::class, 'store'])->name('settings.users.store');

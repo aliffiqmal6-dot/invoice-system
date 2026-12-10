@@ -12,7 +12,7 @@ use App\Models\SalesDocument;
  */
 final class SnapshotBuilder
 {
-    public const TEMPLATE_VERSION = 'v1';
+    public const TEMPLATE_VERSION = 'v2';
 
     /**
      * @return array<string, mixed>
@@ -52,6 +52,7 @@ final class SnapshotBuilder
                 'phone' => $company->phone,
                 'email' => $company->email,
                 'website' => $company->website,
+                'logo_path' => $company->logo_path,
             ],
             'customer' => [
                 'type' => $customer->type,

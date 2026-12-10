@@ -77,6 +77,8 @@ abstract class SalesDocumentController extends Controller
         $this->authorize('create', [$this->model(), $this->model()]);
 
         $doc = new ($this->model());
+        $company = $request->user()->company;
+        $doc->terms = $doc->docType() === 'invoice' ? $company->invoice_terms : $company->quotation_terms;
         if ($customerId = $request->integer('customer')) {
             $doc->customer_id = Customer::forCompany($request->user()->company_id)->whereKey($customerId)->value('id');
         }

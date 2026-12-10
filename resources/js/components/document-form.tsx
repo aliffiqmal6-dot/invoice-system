@@ -399,8 +399,8 @@ export function DocumentForm({ type, document, initial, customers, products, def
                     <Field label={t('Notes for the client')} error={err.notes}>
                         {(id) => <Textarea id={id} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />}
                     </Field>
-                    <Field label={t('Terms')} hint={t('Leave empty to use the terms in company settings.')} error={err.terms}>
-                        {(id, d) => <Textarea id={id} value={form.data.terms} onChange={(e) => form.setData('terms', e.target.value)} aria-describedby={d} />}
+                    <Field label={t('Terms and conditions')} hint={t('Filled in from company settings. Change them here for this document only.')} error={err.terms}>
+                        {(id, d) => <Textarea id={id} value={form.data.terms} onChange={(e) => form.setData('terms', e.target.value)} aria-describedby={d} className="min-h-36" />}
                     </Field>
                     {isInvoice && !defaults.hasBankDetails && (
                         <p className="rounded-sm border border-warn p-3 text-sm font-semibold text-warn">

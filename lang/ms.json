@@ -396,5 +396,16 @@
     "in document: :qty": "dalam dokumen: :qty",
     "No items yet. Pick a product above, or add a custom line.": "Belum ada item. Pilih produk di atas, atau tambah baris custom.",
     "Add custom line": "Tambah baris custom",
-    "Add at least one item.": "Tambah sekurang-kurangnya satu item."
+    "Add at least one item.": "Tambah sekurang-kurangnya satu item.",
+    "Terms and conditions": "Terma dan syarat",
+    "Write your own. They are filled in on every new quotation or invoice, and you can still change them on each document before issuing.": "Tulis sendiri. Ia diisi pada setiap sebut harga atau invois baharu, dan masih boleh diubah pada setiap dokumen sebelum dikeluarkan.",
+    "Company logo": "Logo syarikat",
+    "Shown at the top left of quotations and invoices. PNG or JPG, up to 1 MB. A transparent PNG looks best.": "Dipaparkan di kiri atas sebut harga dan invois. PNG atau JPG, maksimum 1 MB. PNG berlatar telus paling cantik.",
+    "No logo yet": "Belum ada logo",
+    "Choose image": "Pilih imej",
+    "Upload logo": "Muat naik logo",
+    "Filled in from company settings. Change them here for this document only.": "Diisi daripada tetapan syarikat. Ubah di sini untuk dokumen ini sahaja.",
+    "Logo saved. New documents will show it.": "Logo disimpan. Dokumen baharu akan memaparkannya.",
+    "Logo removed from new documents.": "Logo dibuang daripada dokumen baharu.",
+    "This file is not a readable image.": "Fail ini bukan imej yang boleh dibaca."
 }
