@@ -255,7 +255,7 @@ export function DocumentForm({ type, document, initial, customers, products, def
                                         {(id, d) => <Input id={id} inputMode="decimal" value={line.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} aria-describedby={d} />}
                                     </Field>
                                     <Field label={t('Unit')}>
-                                        {(id) => <Input id={id} value={line.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder={t('pakej')} />}
+                                        {(id) => <Input id={id} value={line.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder={t('package')} />}
                                     </Field>
                                     <Field label={t('Unit price (RM)')} error={err[`items.${i}.unit_price`]}>
                                         {(id, d) => <Input id={id} inputMode="decimal" value={line.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value })} aria-describedby={d} />}

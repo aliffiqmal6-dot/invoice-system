@@ -20,7 +20,7 @@ class User extends Authenticatable
     protected $fillable = ['name', 'email', 'password', 'locale'];
 
     /** Same defaults as the database, so new models behave the same before and after saving. */
-    protected $attributes = ['locale' => 'ms', 'is_active' => true];
+    protected $attributes = ['locale' => 'en', 'is_active' => true];
 
     protected $hidden = ['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'];
 

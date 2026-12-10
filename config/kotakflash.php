@@ -9,5 +9,5 @@ return [
     /*
     | Interface languages. Labels are translated in lang/{locale}.json.
     */
-    'locales' => ['ms' => 'Bahasa Melayu', 'en' => 'English'],
+    'locales' => ['en' => 'English', 'ms' => 'Bahasa Melayu'],
 ];

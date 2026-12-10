@@ -37,6 +37,7 @@ class PublicDocumentController extends Controller
         $doc = $link->documentable()->with(['company', 'latestSnapshot'])->firstOrFail();
         $this->links->recordView($link);
         $snapshot = $doc->latestSnapshot->payload;
+        app()->setLocale($snapshot['locale'] ?? 'en');
 
         return Inertia::render('public/document', [
             'token' => $token,
@@ -87,6 +88,7 @@ class PublicDocumentController extends Controller
 
         $doc = $link->documentable;
         abort_unless($doc instanceof Quotation, 404);
+        app()->setLocale($doc->latestSnapshot?->payload['locale'] ?? 'en');
 
         $data = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:120'],

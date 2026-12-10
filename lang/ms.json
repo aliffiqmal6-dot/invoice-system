@@ -203,7 +203,6 @@
     "For example 4 hours": "Contohnya 4 jam",
     "For example 50% deposit and 50% balance. The amounts must add up to the total.": "Contohnya deposit 50% dan baki 50%. Jumlahnya mesti sama dengan jumlah invois.",
     "For example 8.00 pm – 12.00 am": "Contohnya 8.00 mlm – 12.00 tgh mlm",
-    "For example pakej, jam, unit.": "Contohnya pakej, jam, unit.",
     "For example: Confirmed by WhatsApp on 10 Dec at 3.15 pm.": "Contohnya: Disahkan melalui WhatsApp pada 10 Dis, 3.15 ptg.",
     "From quotation :number": "Daripada sebut harga :number",
     "Full name": "Nama penuh",
@@ -330,7 +329,6 @@
     "Your full name": "Nama penuh anda",
     "Your name, the time and your device details are recorded as proof of acceptance.": "Nama anda, masa dan butiran peranti anda direkodkan sebagai bukti penerimaan.",
     "by :name through the client link": "oleh :name melalui pautan klien",
-    "pakej": "pakej",
     "per :unit": "setiap :unit",
     "recorded by staff: :note": "direkod oleh staf: :note",
     ":number issued.": ":number dikeluarkan.",
@@ -407,5 +405,7 @@
     "Filled in from company settings. Change them here for this document only.": "Diisi daripada tetapan syarikat. Ubah di sini untuk dokumen ini sahaja.",
     "Logo saved. New documents will show it.": "Logo disimpan. Dokumen baharu akan memaparkannya.",
     "Logo removed from new documents.": "Logo dibuang daripada dokumen baharu.",
-    "This file is not a readable image.": "Fail ini bukan imej yang boleh dibaca."
+    "This file is not a readable image.": "Fail ini bukan imej yang boleh dibaca.",
+    "package": "pakej",
+    "For example package, hour, unit.": "Contohnya pakej, jam, unit."
 }

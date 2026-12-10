@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Company;
 use App\Support\Audit\AuditLogger;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -39,6 +40,16 @@ class AuditLogTest extends TestCase
 
         $this->expectException(QueryException::class);
         DB::statement('TRUNCATE audit_logs');
+    }
+
+    public function test_company_change_without_signed_in_user_is_logged_to_that_company(): void
+    {
+        $company = Company::factory()->create();
+
+        $log = app(AuditLogger::class)->record('company.logo_changed', $company, null, ['logo_path' => 'x']);
+
+        $this->assertSame($company->id, $log->company_id);
+        $this->assertNull($log->actor_id);
     }
 
     public function test_sensitive_values_are_redacted(): void

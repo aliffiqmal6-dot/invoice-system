@@ -3,7 +3,7 @@
     use Carbon\CarbonImmutable;
 
     // Template v2: plain white, formal. Company logo top left; no brand colour blocks.
-    $ms = ($doc['locale'] ?? 'ms') === 'ms';
+    $ms = ($doc['locale'] ?? 'en') === 'ms';
     $L = $ms ? [
         'quotation' => 'SEBUT HARGA', 'invoice' => 'INVOIS', 'no' => 'No.', 'date' => 'Tarikh',
         'valid_until' => 'Sah sehingga', 'due_date' => 'Tarikh akhir bayaran', 'bill_to' => 'Kepada',
@@ -61,7 +61,7 @@
     table.items th.r { text-align: right; }
     table.items td { padding: 6px 6px; border-bottom: 1px solid #d0d0d0; }
     table.items tr { page-break-inside: avoid; }
-    table.totals { width: 44%; margin-left: 56%; margin-top: 6px; }
+    table.totals { width: 44%; margin-left: 56%; margin-top: 6px; page-break-inside: avoid; }
     table.totals td { padding: 3px 6px; }
     table.totals .grand td { border-top: 1px solid #111; border-bottom: 3px double #111; font-size: 10.5pt; font-weight: bold; padding: 6px; }
     .section { margin-top: 16px; page-break-inside: avoid; }

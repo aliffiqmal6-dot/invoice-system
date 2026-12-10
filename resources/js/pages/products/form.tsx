@@ -13,7 +13,7 @@ export default function ProductForm({ product, categories }: { product: (Product
         name: product?.name ?? '',
         description: product?.description ?? '',
         category: product?.category ?? 'photobooth',
-        unit: product?.unit ?? 'pakej',
+        unit: product?.unit ?? t('package'),
         unit_price: product?.unit_price ?? '',
         is_active: product?.is_active ?? true,
     });
@@ -52,7 +52,7 @@ export default function ProductForm({ product, categories }: { product: (Product
                         {(id, d) => <Textarea id={id} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} aria-describedby={d} />}
                     </Field>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label={t('Unit')} error={form.errors.unit} hint={t('For example pakej, jam, unit.')}>
+                        <Field label={t('Unit')} error={form.errors.unit} hint={t('For example package, hour, unit.')}>
                             {(id, d) => <Input id={id} value={form.data.unit} onChange={(e) => form.setData('unit', e.target.value)} aria-describedby={d} />}
                         </Field>
                         <Field label={t('Price (RM)')} error={form.errors.unit_price} hint={t('Changing the price does not change documents already issued.')}>

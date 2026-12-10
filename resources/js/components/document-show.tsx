@@ -235,7 +235,7 @@ export function DocumentShow({ document: doc, company }: { document: DocumentDet
                                                 <div className="font-bold">{item.description}</div>
                                                 {item.details && <div className="text-[13px] whitespace-pre-line text-muted">{item.details}</div>}
                                             </td>
-                                            <td className="border-b border-line px-3 py-2.5 text-right align-top">
+                                            <td className="border-b border-line px-3 py-2.5 text-right align-top whitespace-nowrap">
                                                 {item.quantity} {item.unit}
                                             </td>
                                             <td className="border-b border-line px-3 py-2.5 text-right align-top">{item.unitPrice}</td>

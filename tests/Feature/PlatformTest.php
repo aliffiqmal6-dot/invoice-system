@@ -62,6 +62,19 @@ class PlatformTest extends TestCase
         $this->assertSame(1, Company::count());
     }
 
+    public function test_english_is_the_default_language(): void
+    {
+        $this->artisan('kotakflash:install', [
+            '--company' => 'Test Enterprise', '--name' => 'Owner', '--email' => 'owner@example.test', '--password' => 'Ujian12345678',
+        ])->assertSuccessful();
+
+        $owner = User::where('email', 'owner@example.test')->sole();
+        $this->assertSame('en', $owner->locale);
+        $this->assertSame('en', $owner->company->default_locale);
+
+        $this->get('/login')->assertInertia(fn ($page) => $page->where('locale', 'en'));
+    }
+
     public function test_install_command_rejects_weak_password(): void
     {
         $this->artisan('kotakflash:install', [

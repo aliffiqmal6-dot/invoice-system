@@ -49,10 +49,10 @@ final class PdfRenderer
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
 
-        $label = $draft ? 'DRAF' : ($payload['number'] ?? '');
-        $dompdf->getCanvas()->page_text(
-            40, 812, "{$label}   ·   Muka surat {PAGE_NUM} / {PAGE_COUNT}", 'DejaVu Sans', 7, [0.45, 0.45, 0.45],
-        );
+        $ms = ($payload['locale'] ?? 'en') === 'ms';
+        $label = $draft ? ($ms ? 'DRAF' : 'DRAFT') : ($payload['number'] ?? '');
+        $page = $ms ? 'Muka surat {PAGE_NUM} / {PAGE_COUNT}' : 'Page {PAGE_NUM} of {PAGE_COUNT}';
+        $dompdf->getCanvas()->page_text(40, 812, "{$label}   ·   {$page}", 'DejaVu Sans', 7, [0.45, 0.45, 0.45]);
 
         return (string) $dompdf->output();
     }

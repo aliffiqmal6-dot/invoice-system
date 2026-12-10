@@ -16,7 +16,7 @@ class Product extends Model
 
     protected $fillable = ['sku', 'name', 'description', 'category', 'unit', 'unit_price_sen', 'is_active'];
 
-    protected $attributes = ['is_active' => true, 'unit' => 'pakej'];
+    protected $attributes = ['is_active' => true, 'unit' => 'package'];
 
     protected function casts(): array
     {

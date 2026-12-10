@@ -3,6 +3,7 @@
 namespace App\Support\Audit;
 
 use App\Models\AuditLog;
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -34,7 +35,7 @@ class AuditLogger
         $actor ??= $this->request->user();
 
         return AuditLog::create([
-            'company_id' => $companyId ?? $actor?->company_id ?? $subject?->getAttribute('company_id'),
+            'company_id' => $companyId ?? $actor?->company_id ?? $this->companyOf($subject),
             'actor_id' => $actor?->id,
             'action' => $action,
             'subject_type' => $subject ? $subject->getMorphClass() : null,
@@ -46,6 +47,15 @@ class AuditLogger
             'ip_address' => $this->request->ip(),
             'user_agent' => mb_substr((string) $this->request->userAgent(), 0, 500),
         ]);
+    }
+
+    private function companyOf(?Model $subject): ?int
+    {
+        if ($subject instanceof Company) {
+            return $subject->id;
+        }
+
+        return $subject && array_key_exists('company_id', $subject->getAttributes()) ? $subject->getAttribute('company_id') : null;
     }
 
     /**
