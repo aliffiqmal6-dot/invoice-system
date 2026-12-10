@@ -10,7 +10,7 @@ Tarikh: 2026-12-10 · Branch: `claude/kotakflash-phase-1` · Status: **menunggu 
 | Pangkalan data | PostgreSQL 16. Jadual `companies`, `users` (skop syarikat, bahasa, aktif), `audit_logs`, jadual peranan/kebenaran (spatie/laravel-permission 8.6) |
 | Log masuk | Laravel Fortify 1.45: log masuk, lupa/tetap semula kata laluan, sahkan kata laluan. **Pendaftaran awam ditutup**. Had 5 cubaan seminit. Pengguna tidak aktif tidak boleh log masuk, dan sesi mereka yang masih terbuka ditamatkan |
 | 2FA (MFA) | TOTP (Google/Microsoft Authenticator) dengan kod pemulihan. **Wajib untuk Admin & Accounts**: mereka dihantar ke skrin Keselamatan sehingga 2FA aktif, dan tidak boleh mematikannya (disekat di server) |
-| Peranan | Admin, Accounts, Staff, dengan 25 kebenaran ikut matriks Fasa 0 §7. Seeder idempotent |
+| Peranan | Admin, Accounts, Staff, dengan 26 kebenaran ikut matriks Fasa 0 §7. Seeder idempotent |
 | Tetapan syarikat | Nama sah, SSM, TIN, SST (kosong sehingga diisi, tiada nombor rekaan), alamat, hubungan, bank, bahasa dokumen, bulan mula tahun kewangan, tempoh bayaran, terma. Hanya Admin. Baris dikunci (`FOR UPDATE`) semasa simpan |
 | Pengguna | Admin tambah pengguna (pautan e-mel untuk set kata laluan), tukar peranan, nyahaktif. Admin tidak boleh menukar peranan sendiri atau menyahaktifkan diri. Pengguna syarikat lain dilaporkan sebagai 404 |
 | Audit | Log audit **append-only**: trigger PostgreSQL menolak UPDATE/DELETE/TRUNCATE. Rekod pelaku, tindakan, nilai lama/baru, sebab, request ID, IP. Kata laluan dan rahsia 2FA disembunyikan |
@@ -44,7 +44,7 @@ Aliran sebenar yang disemak dalam pelayar:
 ## Keputusan yang dibuat tanpa jawapan pemilik (boleh ditukar)
 
 1. Bina dalam repo ini, dan app lama dipindahkan ke `legacy/` (cadangan Fasa 0 §14 soalan 1).
-2. Staff **tidak** boleh mengeluarkan invois, hanya draf (matriks §7). Ini satu baris dalam `app/Enums/Role.php` jika mahu ditukar.
+2. ~~Staff hanya draf invois.~~ **Ditukar atas arahan pemilik (2026-12-10):** Staff boleh mengeluarkan sebut harga dan invois dan berkongsi PDF dengan klien (kebenaran `invoices.issue` dan `documents.send`). Staff masih tidak boleh mengesahkan bayaran, void/reversal, melihat laporan kewangan atau data bank.
 3. Warna latar krim dari design system KotakFlash, bukan putih tulen.
 4. TypeScript 5.9 dipin. TS 7.0 baru keluar, dan keserasiannya dengan alat lain belum disahkan.
 5. Fon Plus Jakarta Sans/Inter **belum dimuat turun**. Buat masa ini UI guna fon sistem (Segoe UI/Arial). Hos sendiri fon dirancang dalam Fasa 5, supaya tiada permintaan ke pelayan fon luar.

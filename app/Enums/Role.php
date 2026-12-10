@@ -38,6 +38,8 @@ enum Role: string
                 Permission::QuotationsDraft,
                 Permission::QuotationsIssue,
                 Permission::InvoicesDraft,
+                Permission::InvoicesIssue,
+                Permission::DocumentsSend,
                 Permission::ServiceComplete,
                 Permission::PaymentsRecord,
                 Permission::ExpensesSubmit,

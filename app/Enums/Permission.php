@@ -16,6 +16,7 @@ enum Permission: string
     case QuotationsIssue = 'quotations.issue';
     case InvoicesDraft = 'invoices.draft';
     case InvoicesIssue = 'invoices.issue';
+    case DocumentsSend = 'documents.send';
     case ServiceComplete = 'service.complete';
     case PaymentsRecord = 'payments.record';
     case PaymentsVerify = 'payments.verify';

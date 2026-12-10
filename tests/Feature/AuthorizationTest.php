@@ -70,7 +70,7 @@ class AuthorizationTest extends TestCase
         $accounts = $this->accounts();
         $admin = $this->admin();
 
-        foreach ([Permission::PaymentsVerify, Permission::ReportsFinancial, Permission::BankDetailsView, Permission::DataExport, Permission::InvoicesIssue] as $p) {
+        foreach ([Permission::PaymentsVerify, Permission::ReportsFinancial, Permission::BankDetailsView, Permission::DataExport, Permission::DocumentsReverse] as $p) {
             $this->assertFalse($staff->can($p->value), "Staff must not have {$p->value}");
             $this->assertTrue($accounts->can($p->value), "Accounts must have {$p->value}");
         }
@@ -80,7 +80,10 @@ class AuthorizationTest extends TestCase
             $this->assertTrue($admin->can($p->value), "Admin must have {$p->value}");
         }
 
-        $this->assertTrue($staff->can(Permission::PaymentsRecord->value));
+        // Owner decision 2026-12-10: Staff issue quotations and invoices and share the PDF with clients.
+        foreach ([Permission::PaymentsRecord, Permission::QuotationsIssue, Permission::InvoicesIssue, Permission::DocumentsSend] as $p) {
+            $this->assertTrue($staff->can($p->value), "Staff must have {$p->value}");
+        }
         $this->assertSame(count(Permission::cases()), $admin->getAllPermissions()->count());
     }
 

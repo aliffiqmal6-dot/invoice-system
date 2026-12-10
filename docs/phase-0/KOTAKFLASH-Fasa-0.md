@@ -238,7 +238,8 @@ Semua jadual perniagaan mempunyai `company_id` (FK, berindeks) dan global scope 
 | Cipta/edit pelanggan, produk | ✔ | ✔ | ✔ (produk: lihat sahaja) |
 | Draf sebut harga/invois | ✔ | ✔ | ✔ |
 | Keluarkan (issue) sebut harga | ✔ | ✔ | ✔ |
-| Keluarkan invois | ✔ | ✔ | ✖ **[SAHKAN]** |
+| Keluarkan invois | ✔ | ✔ | ✔ (diputuskan pemilik 2026-12-10) |
+| Muat turun / kongsi PDF sebut harga & invois kepada klien | ✔ | ✔ | ✔ |
 | Tandakan perkhidmatan selesai | ✔ | ✔ | ✔ |
 | Rekod bayaran (belum sah) | ✔ | ✔ | ✔ |
 | Sahkan bayaran / keluarkan resit | ✔ | ✔ | ✖ |
@@ -407,4 +408,4 @@ Semua keputusan ujian akan dilaporkan dengan arahan sebenar, termasuk ujian yang
 2. **Hasil:** Setuju dengan peraturan §8.2 (hasil diiktiraf apabila perkhidmatan selesai dan invois wujud; deposit = pendahuluan)? Adakah akauntan yang boleh mengesahkannya?
 3. **Cukai/MyInvois:** Anggaran perolehan tahunan KOTAKFLASH (julat sahaja) dan adakah berdaftar SST? Ini menentukan sama ada MyInvois menjadi prasyarat lancar.
 4. **Hos:** Ada pilihan hos/domain/bajet bulanan? Atau mahu saya cadangkan satu pilihan konkrit?
-5. **Kebenaran:** Bolehkah Staff mengeluarkan invois, atau hanya draf (§7)?
+5. ~~**Kebenaran:** Bolehkah Staff mengeluarkan invois?~~ **Dijawab 2026-12-10:** Ya. Staff boleh mengeluarkan sebut harga dan invois dan berkongsi PDF dengan klien.

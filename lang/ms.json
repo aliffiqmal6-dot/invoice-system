@@ -120,7 +120,7 @@
     "role.staff": "Staff",
     "role.admin.description": "Akses penuh, termasuk tetapan dan pengguna.",
     "role.accounts.description": "Bayaran, perbankan, laporan kewangan dan pelarasan. Tiada akses tetapan atau pengguna.",
-    "role.staff.description": "Pelanggan, draf sebut harga dan invois, rekod bayaran. Tiada laporan kewangan atau data bank.",
+    "role.staff.description": "Pelanggan, keluarkan sebut harga dan invois serta kongsi PDF dengan klien, rekod bayaran. Tidak boleh sahkan bayaran, void dokumen, atau lihat laporan kewangan dan data bank.",
     "field.ssm_registration_no": "No. pendaftaran SSM",
     "field.address_line1": "Alamat perniagaan",
     "field.phone": "Telefon",
