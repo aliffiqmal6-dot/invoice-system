@@ -410,7 +410,7 @@ export function DocumentForm({ type, document, initial, customers, products, def
                 </Card>
 
                 <div className="sticky bottom-[84px] z-10 flex flex-wrap items-center justify-end gap-3 rounded-md border border-line bg-panel p-3 lg:bottom-4">
-                    <span className="grow text-sm text-muted">{t('Saved as a draft. You can still change it until you issue it.')}</span>
+                    <span className="hidden grow text-sm text-muted sm:block">{t('Saved as a draft. You can still change it until you issue it.')}</span>
                     <Link href={document ? `${base}/${document.id}` : base} className="inline-flex min-h-12 items-center rounded-md px-4 font-bold text-brand">
                         {t('Cancel')}
                     </Link>
