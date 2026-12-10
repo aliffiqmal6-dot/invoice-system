@@ -16,7 +16,7 @@ Aplikasi statik lama (localStorage) disimpan dalam [`legacy/`](legacy/) untuk ru
 | 2 | Pelanggan, produk, sebut harga **dan invois**, penomboran, snapshot, PDF, kongsi kepada klien | **Menunggu kelulusan** |
 | 3 | Enjin perakaunan, bayaran, resit, perbelanjaan | Belum |
 
-Staging: lihat [docs/deploy/LARAVEL-CLOUD-STAGING.md](docs/deploy/LARAVEL-CLOUD-STAGING.md).
+Kemajuan dan langkah seterusnya: [docs/KEMAJUAN.md](docs/KEMAJUAN.md). Staging: [docs/deploy/LARAVEL-CLOUD-STAGING.md](docs/deploy/LARAVEL-CLOUD-STAGING.md).
 
 ## Keperluan
 
