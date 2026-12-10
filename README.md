@@ -1,5 +1,7 @@
 # Sistem Invois
 
+**Demo langsung:** https://aliffiqmal6-dot.github.io/invoice-system/
+
 Aplikasi web ringkas untuk urus invois, terus dari pelayar. Tiada server, tiada database: semua data disimpan dalam `localStorage` pelayar.
 
 ## Ciri-ciri
