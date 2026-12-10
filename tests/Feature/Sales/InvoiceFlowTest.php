@@ -116,6 +116,27 @@ class InvoiceFlowTest extends SalesTestCase
         $this->assertSame(1, DeliveryLog::where('channel', 'download')->count());
     }
 
+    public function test_files_go_to_the_configured_private_disk(): void
+    {
+        // On Laravel Cloud the files disk is an object-storage bucket (e.g. "documents").
+        config(['kotakflash.files_disk' => 'documents']);
+        Storage::fake('documents');
+        $staff = $this->staff();
+        $invoice = $this->issue($staff, $this->makeDraft($staff));
+
+        $this->actingAs($staff)->get("/invoices/{$invoice->id}/pdf")->assertOk();
+
+        $file = DocumentFile::sole();
+        $this->assertSame('documents', $file->disk);
+        Storage::disk('documents')->assertExists($file->path);
+        Storage::disk('local')->assertMissing($file->path);
+
+        // A file recorded on the old disk keeps being read from that disk.
+        config(['kotakflash.files_disk' => 'local']);
+        $this->actingAs($staff)->get("/invoices/{$invoice->id}/pdf")->assertOk();
+        $this->assertSame(1, DocumentFile::count());
+    }
+
     public function test_draft_preview_is_watermarked_and_never_stored(): void
     {
         $staff = $this->staff();

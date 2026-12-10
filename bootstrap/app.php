@@ -20,6 +20,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a managed load balancer (Laravel Cloud) set TRUSTED_PROXIES=* so HTTPS and
+        // client IPs (used for rate limits and audit) are read from the forwarded headers.
+        if (filled($proxies = env('TRUSTED_PROXIES'))) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         $middleware->prepend(AssignRequestId::class);
         $middleware->append(SecurityHeaders::class);
 

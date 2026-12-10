@@ -68,9 +68,9 @@ class CompanyController extends Controller
     public function showLogo(Request $request): HttpResponse
     {
         $path = $request->user()->company->logo_path;
-        abort_unless($path && Storage::disk(LogoService::DISK)->exists($path), 404);
+        abort_unless($path && Storage::disk(LogoService::disk())->exists($path), 404);
 
-        return response(Storage::disk(LogoService::DISK)->get($path), 200, [
+        return response(Storage::disk(LogoService::disk())->get($path), 200, [
             'Content-Type' => 'image/png',
             'Cache-Control' => 'private, max-age=3600',
             'X-Content-Type-Options' => 'nosniff',

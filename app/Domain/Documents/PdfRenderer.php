@@ -20,7 +20,10 @@ final class PdfRenderer
 {
     public const RENDERER = 'dompdf-3.1';
 
-    private const DISK = 'local';
+    private static function disk(): string
+    {
+        return (string) config('kotakflash.files_disk', 'local');
+    }
 
     /**
      * @param  array<string, mixed>  $payload
@@ -85,12 +88,12 @@ final class PdfRenderer
             substr($sha, 0, 12),
         );
 
-        Storage::disk(self::DISK)->put($path, $bytes);
+        Storage::disk(self::disk())->put($path, $bytes);
 
         try {
             return DocumentFile::create([
                 'document_snapshot_id' => $snapshot->id,
-                'disk' => self::DISK,
+                'disk' => self::disk(),
                 'path' => $path,
                 'size_bytes' => strlen($bytes),
                 'sha256' => $sha,
@@ -98,7 +101,7 @@ final class PdfRenderer
             ]);
         } catch (UniqueConstraintViolationException) {
             // Someone rendered the same snapshot at the same moment; keep theirs.
-            Storage::disk(self::DISK)->delete($path);
+            Storage::disk(self::disk())->delete($path);
 
             return $snapshot->file()->firstOrFail();
         }

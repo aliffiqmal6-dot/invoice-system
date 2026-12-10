@@ -16,7 +16,10 @@ use Illuminate\Validation\ValidationException;
  */
 final class LogoService
 {
-    public const DISK = 'local';
+    public static function disk(): string
+    {
+        return (string) config('kotakflash.files_disk', 'local');
+    }
 
     private const MAX_WIDTH = 600;
 
@@ -49,7 +52,7 @@ final class LogoService
         imagedestroy($canvas);
 
         $path = sprintf('company-logos/%d/logo-%s.png', $company->id, substr(hash('sha256', $png), 0, 16));
-        Storage::disk(self::DISK)->put($path, $png);
+        Storage::disk(self::disk())->put($path, $png);
 
         $old = $company->logo_path;
         $company->forceFill(['logo_path' => $path])->save();
@@ -73,10 +76,10 @@ final class LogoService
     /** The logo as a data: URI for the PDF renderer (which never fetches URLs), or null. */
     public static function dataUri(?string $path): ?string
     {
-        if ($path === null || ! str_starts_with($path, 'company-logos/') || ! Storage::disk(self::DISK)->exists($path)) {
+        if ($path === null || ! str_starts_with($path, 'company-logos/') || ! Storage::disk(self::disk())->exists($path)) {
             return null;
         }
 
-        return 'data:image/png;base64,'.base64_encode((string) Storage::disk(self::DISK)->get($path));
+        return 'data:image/png;base64,'.base64_encode((string) Storage::disk(self::disk())->get($path));
     }
 }
