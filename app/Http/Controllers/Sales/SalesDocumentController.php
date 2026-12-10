@@ -146,7 +146,7 @@ abstract class SalesDocumentController extends Controller
         $this->authorize('revise', $doc);
         $this->authorizeNewCustomer($request);
         $data = $request->validated();
-        $doc = $this->service->revise($doc, $data, $data['revision_reason'], $request->user());
+        $doc = $this->service->revise($doc, $data, $data['revision_reason'] ?? null, $request->user());
 
         return redirect()->route("{$this->section()}.show", $doc)
             ->with('success', __(':number revised (revision :rev). Send it to the client again.', ['number' => $doc->number, 'rev' => $doc->revision]));

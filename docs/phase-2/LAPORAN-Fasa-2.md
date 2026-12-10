@@ -68,7 +68,7 @@ Ujian yang ditambah meliputi:
 
 ## Tambahan: semakan dokumen (revision) dan alamat pilihan
 
-- **Edit (revise)**: invois yang sudah dikeluarkan (status Issued) dan sebut harga (Issued/Accepted, belum ditukar ke invois) boleh diubah tanpa buat dokumen baharu. Nombor kekal sama, nombor semakan naik (Revision 2, 3, ...), dan **sebab perubahan wajib** diisi.
+- **Butang Edit**: invois yang sudah dikeluarkan (status Issued) dan sebut harga (Issued/Accepted, belum ditukar ke invois) boleh diedit macam biasa tanpa buat dokumen baharu. Nombor kekal sama dan nombor semakan naik (Revision 2, 3, ...). Sebab perubahan tidak diminta. Rekod audit tetap mencatat siapa yang ubah, bila, dan jumlah sebelum/selepas. Tempat event (Venue) kekal dalam medannya sendiri.
 - Setiap versi disimpan sebagai snapshot baharu. PDF versi lama masih boleh dibuka (`/pdf?version=N`). Pautan pelanggan sentiasa menunjukkan versi terkini.
 - Sebut harga yang sudah Accepted akan kembali ke Issued selepas disemak, supaya pelanggan setuju semula.
 - Jadual deposit mesti sama dengan jumlah baharu. Jika tidak, semakan ditolak dan tiada apa yang berubah.

@@ -366,7 +366,7 @@ final class SalesDocumentService
      *
      * @param  array<string, mixed>  $data
      */
-    public function revise(SalesDocument $document, array $data, string $reason, User $actor): SalesDocument
+    public function revise(SalesDocument $document, array $data, ?string $reason, User $actor): SalesDocument
     {
         return DB::transaction(function () use ($document, $data, $reason, $actor) {
             /** @var SalesDocument $document */

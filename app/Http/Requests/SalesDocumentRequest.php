@@ -46,7 +46,7 @@ class SalesDocumentRequest extends FormRequest
             'new_customer.city' => ['nullable', 'string', 'max:100'],
             'new_customer.state' => ['nullable', 'string', 'max:100'],
             // Required when revising an issued document.
-            'revision_reason' => [$this->routeIs('*.revise.update') ? 'required' : 'nullable', 'string', 'min:3', 'max:500'],
+            'revision_reason' => ['nullable', 'string', 'max:500'],
             'issue_date' => ['nullable', 'date'],
             'event_date' => ['nullable', 'date'],
             'event_time' => ['nullable', 'string', 'max:40'],

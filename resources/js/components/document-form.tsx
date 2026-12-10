@@ -137,7 +137,7 @@ export function DocumentForm({ type, document, initial, customers, products, def
     );
 
     const title = revising
-        ? t('Revise :number', { number: revising.number })
+        ? t('Edit :number', { number: revising.number })
         : document
           ? isInvoice
               ? t('Edit invoice draft')
@@ -155,16 +155,9 @@ export function DocumentForm({ type, document, initial, customers, products, def
 
             <form onSubmit={submit} className="flex max-w-[960px] flex-col gap-4" noValidate>
                 {revising && (
-                    <Card title={t('Revision :rev', { rev: revising.nextRevision })}>
-                        <p className="text-sm">
-                            {t('You are changing :number after it was issued. The number stays the same, the client link shows the new version, and every earlier version is kept with its PDF.', { number: revising.number })}
-                        </p>
-                        <Field label={t('Reason for the change')} error={err.revision_reason} hint={t('For example: Client changed from Photobooth to 360 Booth.')}>
-                            {(id, d) => (
-                                <Textarea id={id} value={form.data.revision_reason ?? ''} onChange={(e) => form.setData('revision_reason', e.target.value)} aria-describedby={d} className="min-h-20" />
-                            )}
-                        </Field>
-                    </Card>
+                    <p className="rounded-md border border-line bg-panel p-3 text-sm">
+                        {t('The number stays the same and the client link shows the latest version. The previous version is kept.')}
+                    </p>
                 )}
                 {!document && (
                     <BookingPaste
@@ -552,13 +545,13 @@ export function DocumentForm({ type, document, initial, customers, products, def
 
                 <div className="sticky bottom-[84px] z-10 flex flex-wrap items-center justify-end gap-3 rounded-md border border-line bg-panel p-3 lg:bottom-4">
                     <span className="hidden grow text-sm text-muted sm:block">
-                        {revising ? t('Saving creates revision :rev with the same number.', { rev: revising.nextRevision }) : t('Saved as a draft. You can still change it until you issue it.')}
+                        {revising ? t('Same number. The previous version is kept.') : t('Saved as a draft. You can still change it until you issue it.')}
                     </span>
                     <Link href={document ? `${base}/${document.id}` : base} className="inline-flex min-h-12 items-center rounded-md px-4 font-bold text-brand">
                         {t('Cancel')}
                     </Link>
                     <Button type="submit" variant="primary" disabled={form.processing}>
-                        {revising ? t('Save revision') : t('Save draft')}
+                        {revising ? t('Save changes') : t('Save draft')}
                     </Button>
                 </div>
             </form>

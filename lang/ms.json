@@ -427,14 +427,7 @@
     "Time \":time\" lasts :hours hours. Check AM/PM before issuing.": "Masa \":time\" ialah :hours jam. Semak AM/PM sebelum dikeluarkan.",
     "hour": "jam",
     "hours": "jam",
-    "Revise :number": "Semak semula :number",
     "Revision :rev": "Semakan :rev",
-    "You are changing :number after it was issued. The number stays the same, the client link shows the new version, and every earlier version is kept with its PDF.": "Anda mengubah :number selepas ia dikeluarkan. Nombor kekal sama, pautan klien menunjukkan versi baharu, dan setiap versi lama disimpan bersama PDF-nya.",
-    "Reason for the change": "Sebab perubahan",
-    "For example: Client changed from Photobooth to 360 Booth.": "Contohnya: Klien tukar dari Photobooth ke 360 Booth.",
-    "Saving creates revision :rev with the same number.": "Simpan akan mencipta semakan :rev dengan nombor yang sama.",
-    "Save revision": "Simpan semakan",
-    "Edit (revise)": "Edit (semak semula)",
     "Versions": "Versi",
     "Every version the client may have received is kept.": "Setiap versi yang mungkin diterima klien disimpan.",
     "current": "semasa",
@@ -445,5 +438,9 @@
     "Fill in only if needed, e.g. a company or government office. Leave empty and the document can still be issued.": "Isi hanya jika perlu, contohnya syarikat atau pejabat kerajaan. Jika kosong, dokumen tetap boleh dikeluarkan.",
     "None (optional)": "Tiada (pilihan)",
     "Edit customer details": "Edit butiran pelanggan",
-    "Add address": "Tambah alamat"
+    "Add address": "Tambah alamat",
+    "Edit :number": "Edit :number",
+    "The number stays the same and the client link shows the latest version. The previous version is kept.": "Nombor kekal sama dan pautan pelanggan menunjukkan versi terkini. Versi sebelum ini disimpan.",
+    "Same number. The previous version is kept.": "Nombor sama. Versi sebelum ini disimpan.",
+    "Save changes": "Simpan perubahan"
 }

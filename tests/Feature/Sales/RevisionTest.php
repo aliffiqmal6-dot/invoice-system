@@ -68,14 +68,20 @@ class RevisionTest extends SalesTestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'invoice.revised', 'reason' => 'Client changed from 360 Booth to AI Booth']);
     }
 
-    public function test_reason_is_required(): void
+    public function test_edit_works_without_a_reason_and_keeps_the_venue(): void
     {
         $staff = $this->staff();
         $invoice = $this->issuedInvoice($staff);
 
-        $this->actingAs($staff)->put("/invoices/{$invoice->id}/revise", $this->packageChange($invoice->customer, ['revision_reason' => '']))
-            ->assertSessionHasErrors('revision_reason');
-        $this->assertSame(1, $invoice->fresh()->revision);
+        $this->actingAs($staff)->put("/invoices/{$invoice->id}/revise", $this->packageChange($invoice->customer, [
+            'revision_reason' => null,
+            'venue' => 'Dewan Contoh, Kuantan',
+        ]))->assertSessionHasNoErrors();
+
+        $invoice->refresh();
+        $this->assertSame(2, $invoice->revision);
+        $this->assertNull($invoice->revision_reason);
+        $this->assertSame('Dewan Contoh, Kuantan', DocumentSnapshot::where('version', 2)->sole()->payload['event']['venue']);
     }
 
     public function test_client_link_shows_the_latest_revision(): void

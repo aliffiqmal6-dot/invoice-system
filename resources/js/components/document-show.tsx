@@ -80,7 +80,7 @@ export function DocumentShow({ document: doc, company }: { document: DocumentDet
                                 className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 font-bold hover:bg-panel-2"
                             >
                                 <Pencil aria-hidden className="size-5" />
-                                {t('Edit (revise)')}
+                                {t('Edit')}
                             </Link>
                         )}
                     </div>
