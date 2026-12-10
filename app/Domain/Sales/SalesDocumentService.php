@@ -5,6 +5,7 @@ namespace App\Domain\Sales;
 use App\Domain\Documents\DocumentLinkService;
 use App\Domain\Documents\DocumentNumberer;
 use App\Domain\Documents\SnapshotBuilder;
+use App\Models\Customer;
 use App\Models\DocumentSnapshot;
 use App\Models\Invoice;
 use App\Models\Quotation;
@@ -48,6 +49,20 @@ final class SalesDocumentService
             } else {
                 $document->company_id = $actor->company_id;
                 $document->created_by = $actor->id;
+            }
+
+            if (blank($data['customer_id'] ?? null) && filled($data['new_customer']['name'] ?? null)) {
+                $customer = new Customer([
+                    'type' => 'person',
+                    'name' => trim($data['new_customer']['name']),
+                    'phone' => $data['new_customer']['phone'] ?? null,
+                    'email' => $data['new_customer']['email'] ?? null,
+                ]);
+                $customer->company_id = $actor->company_id;
+                $customer->created_by = $actor->id;
+                $customer->save();
+                $this->audit->record('customer.created', $customer, null, ['name' => $customer->name, 'via' => 'document_draft']);
+                $data['customer_id'] = $customer->id;
             }
 
             [$discountType, $discountValue] = $this->discountFromInput($data['discount_type'] ?? 'none', $data['discount_value'] ?? null);

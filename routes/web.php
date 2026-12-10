@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicDocumentController;
+use App\Http\Controllers\Sales\BookingFormController;
 use App\Http\Controllers\Sales\CustomerController;
 use App\Http\Controllers\Sales\InvoiceController;
 use App\Http\Controllers\Sales\ProductController;
@@ -27,6 +28,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('mfa')->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::inertia('more', 'more')->name('more');
+        Route::post('booking-form/parse', [BookingFormController::class, 'parse'])->middleware('throttle:30,1')->name('booking-form.parse');
 
         Route::resource('customers', CustomerController::class)->except('destroy');
         Route::resource('products', ProductController::class)->except(['show', 'destroy']);

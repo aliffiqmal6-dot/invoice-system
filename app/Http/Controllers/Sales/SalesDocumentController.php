@@ -93,6 +93,7 @@ abstract class SalesDocumentController extends Controller
     public function store(SalesDocumentRequest $request): RedirectResponse
     {
         $this->authorize('create', [$this->model(), $this->model()]);
+        $this->authorizeNewCustomer($request);
         $doc = $this->service->saveDraft(new ($this->model()), $request->validated(), $request->user());
 
         return redirect()->route("{$this->section()}.show", $doc)->with('success', __('Draft saved.'));
@@ -122,6 +123,7 @@ abstract class SalesDocumentController extends Controller
     protected function updateDocument(SalesDocumentRequest $request, SalesDocument $doc): RedirectResponse
     {
         $this->authorize('update', $doc);
+        $this->authorizeNewCustomer($request);
         $this->service->saveDraft($doc, $request->validated(), $request->user());
 
         return redirect()->route("{$this->section()}.show", $doc)->with('success', __('Draft saved.'));
@@ -220,6 +222,13 @@ abstract class SalesDocumentController extends Controller
         $this->links->revoke($link, $request->user());
 
         return back()->with('success', __('Link revoked. The client can no longer open it.'));
+    }
+
+    private function authorizeNewCustomer(SalesDocumentRequest $request): void
+    {
+        if (blank($request->input('customer_id')) && filled($request->input('new_customer.name'))) {
+            $this->authorize('create', Customer::class);
+        }
     }
 
     protected function logDelivery(Request $request, SalesDocument $doc, string $channel, string $status, ?DocumentLink $link = null): void

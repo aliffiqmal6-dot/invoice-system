@@ -1,5 +1,5 @@
 import { Link, useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { discountSen, formatSen, lineAmountSen, parseSen } from '@/lib/format';
 import { useT } from '@/lib/i18n';
@@ -36,6 +36,7 @@ export interface DocumentInput {
     discount_value: string;
     items: LineInput[];
     installments?: InstallmentInput[];
+    new_customer?: { name: string; phone: string; email: string } | null;
 }
 
 export interface DocumentFormProps {
@@ -124,7 +125,39 @@ export function DocumentForm({ type, document, initial, customers, products, def
             <PageHeader eyebrow={isInvoice ? t('Invoices') : t('Quotations')} title={title} />
 
             <form onSubmit={submit} className="flex max-w-[960px] flex-col gap-4" noValidate>
+                {!document && (
+                    <BookingPaste
+                        onParsed={(r) =>
+                            form.setData({
+                                ...form.data,
+                                customer_id: r.customer.id,
+                                new_customer: r.customer.id === null && r.customer.name ? { name: r.customer.name, phone: r.customer.phone ?? '', email: r.customer.email ?? '' } : null,
+                                event_date: r.event_date ?? form.data.event_date,
+                                event_time: r.event_time ?? form.data.event_time,
+                                duration: r.duration ?? form.data.duration,
+                                venue: r.venue ?? form.data.venue,
+                                notes: r.notes ?? form.data.notes,
+                                items: r.items.length ? r.items : form.data.items,
+                                discount_type: r.discount_type,
+                                discount_value: r.discount_value,
+                            })
+                        }
+                    />
+                )}
+
                 <Card title={t('Customer')}>
+                    {form.data.customer_id === null && form.data.new_customer?.name && (
+                        <div className="flex flex-col gap-2 rounded-md border border-ok bg-bg p-3 text-sm">
+                            <span className="font-bold text-ok">{t('New customer will be created when you save')}</span>
+                            <span>
+                                {form.data.new_customer.name}
+                                {form.data.new_customer.phone ? ` · ${form.data.new_customer.phone}` : ''}
+                            </span>
+                            <button type="button" onClick={() => form.setData('new_customer', null)} className="min-h-11 self-start font-bold text-brand">
+                                {t('Choose an existing customer instead')}
+                            </button>
+                        </div>
+                    )}
                     {customers.length === 0 ? (
                         <p className="text-sm text-muted">{t('No customers yet.')}</p>
                     ) : (
@@ -133,7 +166,7 @@ export function DocumentForm({ type, document, initial, customers, products, def
                                 <Select
                                     id={id}
                                     value={form.data.customer_id ?? ''}
-                                    onChange={(e) => form.setData('customer_id', e.target.value ? Number(e.target.value) : null)}
+                                    onChange={(e) => form.setData({ ...form.data, customer_id: e.target.value ? Number(e.target.value) : null, new_customer: e.target.value ? null : form.data.new_customer })}
                                     aria-describedby={d}
                                     aria-invalid={Boolean(err.customer_id)}
                                 >
@@ -420,5 +453,109 @@ export function DocumentForm({ type, document, initial, customers, products, def
                 </div>
             </form>
         </>
+    );
+}
+
+interface ParsedBooking {
+    customer: { id: number | null; name: string | null; phone: string | null; email: string | null; isNew: boolean };
+    event_date: string | null;
+    event_time: string | null;
+    duration: string | null;
+    venue: string | null;
+    notes: string | null;
+    items: LineInput[];
+    discount_type: string;
+    discount_value: string;
+    warnings: string[];
+}
+
+function csrfToken(): string {
+    const match = document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
+    return match ? decodeURIComponent(match.split('=')[1] ?? '') : '';
+}
+
+/** Paste a booking form (Name : …, Date : …, TRANSPORT RM200, RM40 OFF) to fill the draft. */
+function BookingPaste({ onParsed }: { onParsed: (r: ParsedBooking) => void }) {
+    const t = useT();
+    const [open, setOpen] = useState(false);
+    const [text, setText] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [result, setResult] = useState<ParsedBooking | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    const read = async () => {
+        setBusy(true);
+        setError(null);
+        try {
+            const response = await fetch('/booking-form/parse', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-XSRF-TOKEN': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ text }),
+            });
+            if (!response.ok) throw new Error(String(response.status));
+            const parsed = (await response.json()) as ParsedBooking;
+            setResult(parsed);
+            onParsed(parsed);
+        } catch {
+            setError(t('Could not read the form. Check your connection and try again.'));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    if (!open) {
+        return (
+            <button
+                type="button"
+                onClick={() => setOpen(true)}
+                className="flex min-h-14 items-center justify-center gap-2 rounded-md border border-dashed border-brand bg-panel px-4 font-bold text-brand hover:bg-soft"
+            >
+                <ClipboardPaste aria-hidden className="size-5" />
+                {t('Paste booking form')}
+            </button>
+        );
+    }
+
+    return (
+        <Card title={t('Paste booking form')} description={t('Paste the form from WhatsApp. The fields below are filled in for you to check. Nothing is saved until you press Save draft.')}>
+            <Field label={t('Booking form')}>
+                {(id) => (
+                    <Textarea
+                        id={id}
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        className="min-h-48 font-mono text-[13px]"
+                        placeholder={'Name : …\nDate : 19/12/2026\nTime : 11AM - 3PM\nVenue : …\nService : Photobooth\nContact No : 01…\n\nTRANSPORT RM200\nRM40 OFF'}
+                    />
+                )}
+            </Field>
+            <div className="flex flex-wrap gap-2">
+                <Button variant="primary" onClick={read} disabled={busy || text.trim() === ''}>
+                    {busy ? t('Reading…') : t('Fill in the form')}
+                </Button>
+                <Button onClick={() => setOpen(false)}>{t('Close')}</Button>
+            </div>
+            {error && (
+                <p role="alert" className="text-sm font-semibold text-bad">
+                    {error}
+                </p>
+            )}
+            {result && (
+                <div aria-live="polite" className="flex flex-col gap-2 rounded-md bg-bg p-3 text-sm">
+                    <p className="font-bold text-ok">{t('Filled in. Check everything below before saving.')}</p>
+                    {result.warnings.length > 0 && (
+                        <ul className="flex flex-col gap-1">
+                            {result.warnings.map((w) => (
+                                <li key={w} className="flex gap-2 font-semibold text-warn">
+                                    <span aria-hidden="true">!</span>
+                                    {w}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
+        </Card>
     );
 }

@@ -32,7 +32,12 @@ class SalesDocumentRequest extends FormRequest
         $isInvoice = $this->routeIs('invoices.*');
 
         $rules = [
-            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('company_id', $companyId)->where('is_active', true)],
+            'customer_id' => ['nullable', 'required_without:new_customer.name', 'integer', Rule::exists('customers', 'id')->where('company_id', $companyId)->where('is_active', true)],
+            // A customer typed in (e.g. from a pasted booking form) is created together with the draft.
+            'new_customer' => ['nullable', 'array'],
+            'new_customer.name' => ['nullable', 'string', 'max:255'],
+            'new_customer.phone' => ['nullable', 'string', 'max:40', 'regex:/^[0-9+\-() ]+$/'],
+            'new_customer.email' => ['nullable', 'email', 'max:255'],
             'issue_date' => ['nullable', 'date'],
             'event_date' => ['nullable', 'date'],
             'event_time' => ['nullable', 'string', 'max:40'],
