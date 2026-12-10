@@ -1,0 +1,14 @@
+{
+    "role.admin": "Admin",
+    "role.accounts": "Accounts",
+    "role.staff": "Staff",
+    "role.admin.description": "Full access, including settings and users.",
+    "role.accounts.description": "Payments, banking, financial reports and adjustments. No settings or user access.",
+    "role.staff.description": "Customers, draft quotations and invoices, record payments. No financial reports or bank data.",
+    "field.ssm_registration_no": "SSM registration no.",
+    "field.address_line1": "Business address",
+    "field.phone": "Phone",
+    "field.email": "Email",
+    "field.bank_name": "Bank name",
+    "field.bank_account_no": "Bank account no."
+}

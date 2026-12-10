@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kotakflash
+          POSTGRES_PASSWORD: kotakflash
+          POSTGRES_DB: kotakflash_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U kotakflash"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql, pgsql, intl, mbstring, bcmath
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Code style (Pint)
+        run: vendor/bin/pint --test
+
+      - name: Type check (TypeScript)
+        run: npx tsc --noEmit
+
+      - name: Build assets
+        run: npm run build
+
+      - name: Dependency audit
+        run: |
+          composer audit --no-interaction
+          npm audit --omit=dev --audit-level=high
+
+      - name: Tests (PostgreSQL)
+        run: php artisan test
