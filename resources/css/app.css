@@ -1,0 +1,50 @@
+@import 'tailwindcss';
+
+@source '../../storage/framework/views/*.php';
+
+/*
+ * Colours and type from the KotakFlash design system (operator theme).
+ * Every text colour here passes WCAG 2.2 AA (4.5:1) on bg, panel and panel-2.
+ */
+@theme {
+    --color-bg: #f5ecdf;
+    --color-panel: #fffaf3;
+    --color-panel-2: #efe3d2;
+    --color-line: #e2d2bd;
+    --color-line-strong: #d3bfa5;
+    --color-control: #94796d;
+    --color-ink: #2b1416;
+    --color-muted: #6e554d;
+    --color-brand: #6d1a26;
+    --color-brand-strong: #4c0f19;
+    --color-on-brand: #fbf3e8;
+    --color-soft: #f3e2d9;
+    --color-ok: #246b41;
+    --color-warn: #8a5200;
+    --color-bad: #b3261e;
+
+    --font-head: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+    --font-sans: Inter, 'Segoe UI', Arial, sans-serif;
+
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+    body {
+        @apply bg-bg font-sans text-[15px] leading-[22px] text-ink antialiased;
+    }
+    h1,
+    h2,
+    h3 {
+        @apply font-head;
+    }
+    :focus-visible {
+        outline: 3px solid var(--color-brand);
+        outline-offset: 2px;
+    }
+}
