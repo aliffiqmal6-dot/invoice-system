@@ -65,6 +65,8 @@ return [
         'quotation_terms' => 'terma sebut harga',
         'invoice_terms' => 'terma invois',
         'logo' => 'logo',
+        'revision_reason' => 'sebab perubahan',
+        'new_customer.name' => 'nama pelanggan',
         'name' => 'nama',
         'role' => 'peranan',
         'password' => 'kata laluan',

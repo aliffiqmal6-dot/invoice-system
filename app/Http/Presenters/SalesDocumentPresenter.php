@@ -88,7 +88,7 @@ final class SalesDocumentPresenter
      */
     public static function detail(SalesDocument $doc, User $user): array
     {
-        $doc->loadMissing(['customer', 'items', 'issuer', 'latestSnapshot', 'links', 'deliveries.actor']);
+        $doc->loadMissing(['customer', 'items', 'issuer', 'latestSnapshot', 'snapshots', 'links', 'deliveries.actor']);
         $snapshot = $doc->latestSnapshot;
 
         $detail = [
@@ -124,6 +124,13 @@ final class SalesDocumentPresenter
                 'total' => Money::format($doc->total_sen),
             ],
             'notes' => $doc->notes,
+            'revision' => $doc->revision,
+            'versions' => $doc->snapshots->map(fn ($s) => [
+                'version' => $s->version,
+                'createdAt' => $s->created_at->toIso8601String(),
+                'reason' => $s->payload['revision_reason'] ?? null,
+                'total' => Money::format($s->payload['totals']['total_sen']),
+            ])->values()->all(),
             'issuedAt' => $doc->issued_at?->toIso8601String(),
             'issuedBy' => $doc->issuer?->name,
             'snapshot' => $snapshot ? [
@@ -150,6 +157,7 @@ final class SalesDocumentPresenter
                 'issue' => $user->can('issue', $doc),
                 'send' => $user->can('send', $doc),
                 'duplicate' => $user->can('duplicate', $doc),
+                'revise' => $user->can('revise', $doc),
             ],
         ];
 

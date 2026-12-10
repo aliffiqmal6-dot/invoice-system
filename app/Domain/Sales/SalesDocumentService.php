@@ -51,64 +51,8 @@ final class SalesDocumentService
                 $document->created_by = $actor->id;
             }
 
-            if (blank($data['customer_id'] ?? null) && filled($data['new_customer']['name'] ?? null)) {
-                $customer = new Customer([
-                    'type' => 'person',
-                    'name' => trim($data['new_customer']['name']),
-                    'phone' => $data['new_customer']['phone'] ?? null,
-                    'email' => $data['new_customer']['email'] ?? null,
-                ]);
-                $customer->company_id = $actor->company_id;
-                $customer->created_by = $actor->id;
-                $customer->save();
-                $this->audit->record('customer.created', $customer, null, ['name' => $customer->name, 'via' => 'document_draft']);
-                $data['customer_id'] = $customer->id;
-            }
-
-            [$discountType, $discountValue] = $this->discountFromInput($data['discount_type'] ?? 'none', $data['discount_value'] ?? null);
-
-            $lines = array_values(array_map(fn (array $line) => [
-                'product_id' => $line['product_id'] ?? null,
-                'description' => trim($line['description']),
-                'details' => filled($line['details'] ?? null) ? trim($line['details']) : null,
-                'quantity' => (string) $line['quantity'],
-                'unit' => filled($line['unit'] ?? null) ? trim($line['unit']) : null,
-                'unit_price_sen' => Money::parse((string) $line['unit_price']),
-            ], $data['items']));
-
-            try {
-                $totals = $this->calculator->calculate($lines, $discountType, $discountValue);
-            } catch (\InvalidArgumentException $e) {
-                throw ValidationException::withMessages(['discount_value' => __('The discount cannot be more than the subtotal.')]);
-            }
-
             $before = $document->exists ? $document->only(['customer_id', 'total_sen']) : null;
-
-            $document->fill(collect($data)->only($document->getFillable())->all());
-            $document->discount_type = $discountType;
-            $document->discount_value = $discountValue;
-            $document->subtotal_sen = $totals->subtotal;
-            $document->discount_sen = $totals->discount;
-            $document->tax_sen = $totals->tax;
-            $document->total_sen = $totals->total;
-            $document->save();
-
-            $document->items()->delete();
-            foreach ($lines as $i => $line) {
-                $document->items()->create([...$line, 'position' => $i + 1, 'amount_sen' => $totals->lineAmounts[$i]]);
-            }
-
-            if ($document instanceof Invoice) {
-                $document->installments()->delete();
-                foreach (array_values($data['installments'] ?? []) as $i => $row) {
-                    $document->installments()->create([
-                        'position' => $i + 1,
-                        'label' => trim($row['label']),
-                        'due_date' => $row['due_date'] ?? null,
-                        'amount_sen' => Money::parse((string) $row['amount']),
-                    ]);
-                }
-            }
+            $this->applyContent($document, $data, $actor);
 
             $this->audit->record(
                 $before === null ? "{$document->docType()}.draft_created" : "{$document->docType()}.draft_updated",
@@ -178,7 +122,7 @@ final class SalesDocumentService
                 'company_id' => $document->company_id,
                 'documentable_type' => $document->docType(),
                 'documentable_id' => $document->id,
-                'version' => 1,
+                'version' => $document->revision,
                 'template_version' => SnapshotBuilder::TEMPLATE_VERSION,
                 'payload' => $payload,
                 'payload_sha256' => SnapshotBuilder::hash($payload),
@@ -335,6 +279,144 @@ final class SalesDocumentService
             $this->ensureDraft($document);
             $this->audit->record("{$document->docType()}.draft_deleted", $document, ['total_sen' => $document->total_sen], null);
             $document->delete();
+        });
+    }
+
+    /**
+     * Customer, fields, line items, totals and deposit schedule from validated input.
+     * Shared by drafts and revisions. Amounts are always recalculated here.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function applyContent(SalesDocument $document, array $data, User $actor): void
+    {
+        if (blank($data['customer_id'] ?? null) && filled($data['new_customer']['name'] ?? null)) {
+            $nc = $data['new_customer'];
+            $value = fn (string $key) => filled($nc[$key] ?? null) ? trim((string) $nc[$key]) : null;
+            $customer = new Customer([
+                'type' => in_array($nc['type'] ?? null, ['company', 'person'], true) ? $nc['type'] : 'person',
+                'name' => trim($nc['name']),
+                'contact_person' => $value('contact_person'),
+                'phone' => $value('phone'),
+                'email' => $value('email'),
+                'address_line1' => $value('address_line1'),
+                'address_line2' => $value('address_line2'),
+                'postcode' => $value('postcode'),
+                'city' => $value('city'),
+                'state' => $value('state'),
+            ]);
+            $customer->company_id = $actor->company_id;
+            $customer->created_by = $actor->id;
+            $customer->save();
+            $this->audit->record('customer.created', $customer, null, ['name' => $customer->name, 'via' => 'document_draft']);
+            $data['customer_id'] = $customer->id;
+        }
+
+        [$discountType, $discountValue] = $this->discountFromInput($data['discount_type'] ?? 'none', $data['discount_value'] ?? null);
+
+        $lines = array_values(array_map(fn (array $line) => [
+            'product_id' => $line['product_id'] ?? null,
+            'description' => trim($line['description']),
+            'details' => filled($line['details'] ?? null) ? trim($line['details']) : null,
+            'quantity' => (string) $line['quantity'],
+            'unit' => filled($line['unit'] ?? null) ? trim($line['unit']) : null,
+            'unit_price_sen' => Money::parse((string) $line['unit_price']),
+        ], $data['items']));
+
+        try {
+            $totals = $this->calculator->calculate($lines, $discountType, $discountValue);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['discount_value' => __('The discount cannot be more than the subtotal.')]);
+        }
+
+        $document->fill(collect($data)->only($document->getFillable())->all());
+        $document->discount_type = $discountType;
+        $document->discount_value = $discountValue;
+        $document->subtotal_sen = $totals->subtotal;
+        $document->discount_sen = $totals->discount;
+        $document->tax_sen = $totals->tax;
+        $document->total_sen = $totals->total;
+        $document->save();
+
+        $document->items()->delete();
+        foreach ($lines as $i => $line) {
+            $document->items()->create([...$line, 'position' => $i + 1, 'amount_sen' => $totals->lineAmounts[$i]]);
+        }
+
+        if ($document instanceof Invoice) {
+            $document->installments()->delete();
+            foreach (array_values($data['installments'] ?? []) as $i => $row) {
+                $document->installments()->create([
+                    'position' => $i + 1,
+                    'label' => trim($row['label']),
+                    'due_date' => $row['due_date'] ?? null,
+                    'amount_sen' => Money::parse((string) $row['amount']),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Revise an issued document (e.g. the client changes package): same number, next revision,
+     * reason required, new snapshot; earlier snapshots and their PDFs stay on record.
+     * An accepted quotation goes back to "issued" because the client has not accepted this version.
+     * A quotation already converted to an invoice cannot be revised; revise the invoice instead.
+     *
+     * Phase 3 note: once payments exist, the new total may not drop below the amount already paid.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function revise(SalesDocument $document, array $data, string $reason, User $actor): SalesDocument
+    {
+        return DB::transaction(function () use ($document, $data, $reason, $actor) {
+            /** @var SalesDocument $document */
+            $document = $document->newQuery()->lockForUpdate()->findOrFail($document->id);
+
+            $allowed = $document instanceof Quotation ? ['issued', 'accepted'] : ['issued'];
+            if (! in_array($document->status, $allowed, true)) {
+                throw ValidationException::withMessages(['status' => __('This document cannot be revised.')]);
+            }
+            if ($document instanceof Quotation && Invoice::where('quotation_id', $document->id)->exists()) {
+                throw ValidationException::withMessages(['status' => __('This quotation is already an invoice. Revise the invoice instead.')]);
+            }
+
+            $before = ['revision' => $document->revision, 'total_sen' => $document->total_sen, 'status' => $document->status];
+
+            // Step 1 of the revision protocol enforced by the database.
+            $document->forceFill(['revising' => true, 'revision' => $document->revision + 1])->save();
+
+            unset($data['issue_date']); // the original issue date stays
+            $this->applyContent($document, $data, $actor);
+
+            if ($document instanceof Invoice) {
+                $installments = (int) $document->installments()->sum('amount_sen');
+                if ($installments > 0 && $installments !== $document->total_sen) {
+                    throw ValidationException::withMessages(['installments' => __('The deposit schedule must add up to the invoice total.')]);
+                }
+            }
+
+            $close = ['revising' => false, 'revised_at' => now(), 'revision_reason' => $reason];
+            if ($document instanceof Quotation && $document->status === 'accepted') {
+                $close += ['status' => 'issued', 'accepted_at' => null, 'acceptance_method' => null, 'acceptance_evidence' => null];
+            }
+            $document->forceFill($close)->save();
+
+            $payload = $this->snapshots->build($document->fresh(['company', 'customer', 'items', 'issuer']));
+            DocumentSnapshot::create([
+                'company_id' => $document->company_id,
+                'documentable_type' => $document->docType(),
+                'documentable_id' => $document->id,
+                'version' => $document->revision,
+                'template_version' => SnapshotBuilder::TEMPLATE_VERSION,
+                'payload' => $payload,
+                'payload_sha256' => SnapshotBuilder::hash($payload),
+            ]);
+
+            $this->audit->record("{$document->docType()}.revised", $document, $before, [
+                'revision' => $document->revision, 'total_sen' => $document->total_sen, 'status' => $document->status,
+            ], $reason);
+
+            return $document->refresh();
         });
     }
 

@@ -66,6 +66,21 @@ Ujian yang ditambah meliputi:
 4. Sebut harga boleh ditukar ke invois daripada status Dikeluarkan atau Diterima.
 5. E-mel kepada klien **belum** dibina. Ia dirancang dalam Fasa 5 (penyedia e-mel belum dipilih). Buat masa ini: muat turun, kongsi, WhatsApp dan pautan.
 
+## Tambahan: semakan dokumen (revision) dan alamat pilihan
+
+- **Edit (revise)**: invois yang sudah dikeluarkan (status Issued) dan sebut harga (Issued/Accepted, belum ditukar ke invois) boleh diubah tanpa buat dokumen baharu. Nombor kekal sama, nombor semakan naik (Revision 2, 3, ...), dan **sebab perubahan wajib** diisi.
+- Setiap versi disimpan sebagai snapshot baharu. PDF versi lama masih boleh dibuka (`/pdf?version=N`). Pautan pelanggan sentiasa menunjukkan versi terkini.
+- Sebut harga yang sudah Accepted akan kembali ke Issued selepas disemak, supaya pelanggan setuju semula.
+- Jadual deposit mesti sama dengan jumlah baharu. Jika tidak, semakan ditolak dan tiada apa yang berubah.
+- Trigger pangkalan data hanya membenarkan perubahan melalui protokol semakan. Nombor dokumen tidak boleh berubah langsung.
+- Sekatan: invois Void dan sebut harga yang sudah ditukar ke invois tidak boleh disemak. Selepas Fasa 3 (bayaran), semakan invois yang sudah ada bayaran perlu peraturan tambahan: jumlah baharu tidak boleh kurang daripada bayaran yang telah diterima, atau nota kredit diperlukan.
+- **Alamat pelanggan pilihan**: pelanggan baharu boleh didaftarkan terus dalam borang (individu atau syarikat/agensi, orang untuk dihubungi, alamat). Alamat tidak wajib, dan dokumen tetap boleh dikeluarkan tanpa alamat.
+- Rollback: `php artisan migrate:rollback --step=1` membuang lajur semakan dan memulihkan trigger asal.
+
+## Masa depan: chatbot
+
+- Dicatat sebagai fasa "AI" kemudian. Prinsip: chatbot boleh membaca data dan menyediakan draf. Sebarang tindakan kewangan (keluar dokumen, semakan, bayaran) mesti disahkan oleh manusia, dan semuanya diaudit.
+
 ## Batasan yang diketahui
 
 - Bayaran belum ada, jadi baki invois = jumlah, dan tiada resit (Fasa 3).

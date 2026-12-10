@@ -36,14 +36,16 @@ export interface DocumentInput {
     discount_value: string;
     items: LineInput[];
     installments?: InstallmentInput[];
-    new_customer?: { name: string; phone: string; email: string } | null;
+    new_customer?: NewCustomer | null;
+    revision_reason?: string;
 }
 
 export interface DocumentFormProps {
     type: 'quotation' | 'invoice';
     document: { id: number } | null;
     initial: DocumentInput;
-    customers: { id: number; name: string; phone: string | null }[];
+    customers: { id: number; name: string; phone: string | null; address: string[] }[];
+    revising?: { number: string; nextRevision: number } | null;
     products: { id: number; sku: string; name: string; description: string | null; unit: string; unitPrice: string }[];
     defaults: { paymentTermsDays: number; quotationValidDays: number; hasBankDetails: boolean };
     canManageCustomers: boolean;
@@ -52,7 +54,22 @@ export interface DocumentFormProps {
 
 const emptyLine = (): LineInput => ({ product_id: null, description: '', details: '', quantity: '1', unit: '', unit_price: '' });
 
-export function DocumentForm({ type, document, initial, customers, products, defaults, canManageCustomers, canManageProducts }: DocumentFormProps) {
+export interface NewCustomer {
+    type?: string;
+    name: string;
+    contact_person?: string;
+    phone: string;
+    email: string;
+    address_line1?: string;
+    address_line2?: string;
+    postcode?: string;
+    city?: string;
+    state?: string;
+}
+
+const blankCustomer = (): NewCustomer => ({ type: 'person', name: '', contact_person: '', phone: '', email: '', address_line1: '', address_line2: '', postcode: '', city: '', state: '' });
+
+export function DocumentForm({ type, document, initial, customers, products, defaults, canManageCustomers, canManageProducts, revising = null }: DocumentFormProps) {
     const t = useT();
     const isInvoice = type === 'invoice';
     const base = isInvoice ? '/invoices' : '/quotations';
@@ -99,7 +116,8 @@ export function DocumentForm({ type, document, initial, customers, products, def
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        if (document) form.put(`${base}/${document.id}`);
+        if (document && revising) form.put(`${base}/${document.id}/revise`);
+        else if (document) form.put(`${base}/${document.id}`);
         else form.post(base);
     };
 
@@ -118,20 +136,43 @@ export function DocumentForm({ type, document, initial, customers, products, def
         </Field>
     );
 
-    const title = document ? (isInvoice ? t('Edit invoice draft') : t('Edit quotation draft')) : isInvoice ? t('New invoice') : t('New quotation');
+    const title = revising
+        ? t('Revise :number', { number: revising.number })
+        : document
+          ? isInvoice
+              ? t('Edit invoice draft')
+              : t('Edit quotation draft')
+          : isInvoice
+            ? t('New invoice')
+            : t('New quotation');
+    const nc = form.data.new_customer ?? null;
+    const setNc = (patch: Partial<NewCustomer>) => form.setData('new_customer', { ...(nc ?? blankCustomer()), ...patch });
+    const selected = customers.find((c) => c.id === form.data.customer_id) ?? null;
 
     return (
         <>
             <PageHeader eyebrow={isInvoice ? t('Invoices') : t('Quotations')} title={title} />
 
             <form onSubmit={submit} className="flex max-w-[960px] flex-col gap-4" noValidate>
+                {revising && (
+                    <Card title={t('Revision :rev', { rev: revising.nextRevision })}>
+                        <p className="text-sm">
+                            {t('You are changing :number after it was issued. The number stays the same, the client link shows the new version, and every earlier version is kept with its PDF.', { number: revising.number })}
+                        </p>
+                        <Field label={t('Reason for the change')} error={err.revision_reason} hint={t('For example: Client changed from Photobooth to 360 Booth.')}>
+                            {(id, d) => (
+                                <Textarea id={id} value={form.data.revision_reason ?? ''} onChange={(e) => form.setData('revision_reason', e.target.value)} aria-describedby={d} className="min-h-20" />
+                            )}
+                        </Field>
+                    </Card>
+                )}
                 {!document && (
                     <BookingPaste
                         onParsed={(r) =>
                             form.setData({
                                 ...form.data,
                                 customer_id: r.customer.id,
-                                new_customer: r.customer.id === null && r.customer.name ? { name: r.customer.name, phone: r.customer.phone ?? '', email: r.customer.email ?? '' } : null,
+                                new_customer: r.customer.id === null && r.customer.name ? { ...blankCustomer(), name: r.customer.name, phone: r.customer.phone ?? '', email: r.customer.email ?? '' } : null,
                                 event_date: r.event_date ?? form.data.event_date,
                                 event_time: r.event_time ?? form.data.event_time,
                                 duration: r.duration ?? form.data.duration,
@@ -146,44 +187,111 @@ export function DocumentForm({ type, document, initial, customers, products, def
                 )}
 
                 <Card title={t('Customer')}>
-                    {form.data.customer_id === null && form.data.new_customer?.name && (
-                        <div className="flex flex-col gap-2 rounded-md border border-ok bg-bg p-3 text-sm">
-                            <span className="font-bold text-ok">{t('New customer will be created when you save')}</span>
-                            <span>
-                                {form.data.new_customer.name}
-                                {form.data.new_customer.phone ? ` · ${form.data.new_customer.phone}` : ''}
-                            </span>
-                            <button type="button" onClick={() => form.setData('new_customer', null)} className="min-h-11 self-start font-bold text-brand">
-                                {t('Choose an existing customer instead')}
-                            </button>
-                        </div>
-                    )}
-                    {customers.length === 0 ? (
-                        <p className="text-sm text-muted">{t('No customers yet.')}</p>
-                    ) : (
-                        <Field label={t('Customer')} error={err.customer_id}>
-                            {(id, d) => (
-                                <Select
-                                    id={id}
-                                    value={form.data.customer_id ?? ''}
-                                    onChange={(e) => form.setData({ ...form.data, customer_id: e.target.value ? Number(e.target.value) : null, new_customer: e.target.value ? null : form.data.new_customer })}
-                                    aria-describedby={d}
-                                    aria-invalid={Boolean(err.customer_id)}
-                                >
-                                    <option value="">{t('Choose a customer')}</option>
-                                    {customers.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            {c.name}
-                                        </option>
-                                    ))}
-                                </Select>
+                    {nc !== null && form.data.customer_id === null ? (
+                        <div className="flex flex-col gap-4 rounded-md border border-ok bg-bg p-3">
+                            <span className="text-sm font-bold text-ok">{t('New customer will be created when you save')}</span>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <Field label={t('Type')}>
+                                    {(id) => (
+                                        <Select id={id} value={nc.type ?? 'person'} onChange={(e) => setNc({ type: e.target.value })}>
+                                            <option value="person">{t('Individual')}</option>
+                                            <option value="company">{t('Company / organisation')}</option>
+                                        </Select>
+                                    )}
+                                </Field>
+                                <Field label={nc.type === 'company' ? t('Company name') : t('Full name')} error={err['new_customer.name']}>
+                                    {(id, d) => <Input id={id} value={nc.name} onChange={(e) => setNc({ name: e.target.value })} aria-describedby={d} />}
+                                </Field>
+                                {nc.type === 'company' && (
+                                    <Field label={t('Contact person')}>
+                                        {(id) => <Input id={id} value={nc.contact_person ?? ''} onChange={(e) => setNc({ contact_person: e.target.value })} />}
+                                    </Field>
+                                )}
+                                <Field label={t('Phone')} error={err['new_customer.phone']}>
+                                    {(id, d) => <Input id={id} type="tel" value={nc.phone} onChange={(e) => setNc({ phone: e.target.value })} aria-describedby={d} />}
+                                </Field>
+                                <Field label={t('Email')} error={err['new_customer.email']}>
+                                    {(id, d) => <Input id={id} type="email" value={nc.email} onChange={(e) => setNc({ email: e.target.value })} aria-describedby={d} />}
+                                </Field>
+                            </div>
+                            <details className="rounded-sm border border-line bg-panel p-3" open={Boolean(nc.address_line1)}>
+                                <summary className="min-h-11 cursor-pointer py-2 font-bold">{t('Billing address (optional)')}</summary>
+                                <p className="mb-3 text-[13px] text-muted">
+                                    {t('Fill in only if needed, e.g. a company or government office. Leave empty and the document can still be issued.')}
+                                </p>
+                                <div className="grid gap-3">
+                                    <Field label={t('Address line 1')} error={err['new_customer.address_line1']}>
+                                        {(id) => <Input id={id} value={nc.address_line1 ?? ''} onChange={(e) => setNc({ address_line1: e.target.value })} />}
+                                    </Field>
+                                    <Field label={t('Address line 2')}>
+                                        {(id) => <Input id={id} value={nc.address_line2 ?? ''} onChange={(e) => setNc({ address_line2: e.target.value })} />}
+                                    </Field>
+                                    <div className="grid gap-3 sm:grid-cols-3">
+                                        <Field label={t('Postcode')} error={err['new_customer.postcode']}>
+                                            {(id) => <Input id={id} inputMode="numeric" value={nc.postcode ?? ''} onChange={(e) => setNc({ postcode: e.target.value })} />}
+                                        </Field>
+                                        <Field label={t('City')}>
+                                            {(id) => <Input id={id} value={nc.city ?? ''} onChange={(e) => setNc({ city: e.target.value })} />}
+                                        </Field>
+                                        <Field label={t('State')}>
+                                            {(id) => <Input id={id} value={nc.state ?? ''} onChange={(e) => setNc({ state: e.target.value })} />}
+                                        </Field>
+                                    </div>
+                                </div>
+                            </details>
+                            {customers.length > 0 && (
+                                <button type="button" onClick={() => form.setData('new_customer', null)} className="min-h-11 self-start text-sm font-bold text-brand">
+                                    {t('Choose an existing customer instead')}
+                                </button>
                             )}
-                        </Field>
-                    )}
-                    {canManageCustomers && (
-                        <Link href={`/customers/create?return_to=${isInvoice ? 'invoices' : 'quotations'}`} className="min-h-11 self-start py-2 text-sm font-bold text-brand">
-                            + {t('Add a new customer')}
-                        </Link>
+                        </div>
+                    ) : (
+                        <>
+                            {customers.length === 0 ? (
+                                <p className="text-sm text-muted">{t('No customers yet.')}</p>
+                            ) : (
+                                <Field label={t('Customer')} error={err.customer_id}>
+                                    {(id, d) => (
+                                        <Select
+                                            id={id}
+                                            value={form.data.customer_id ?? ''}
+                                            onChange={(e) => form.setData({ ...form.data, customer_id: e.target.value ? Number(e.target.value) : null, new_customer: null })}
+                                            aria-describedby={d}
+                                            aria-invalid={Boolean(err.customer_id)}
+                                        >
+                                            <option value="">{t('Choose a customer')}</option>
+                                            {customers.map((c) => (
+                                                <option key={c.id} value={c.id}>
+                                                    {c.name}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                    )}
+                                </Field>
+                            )}
+                            {selected && (
+                                <div className="flex flex-wrap items-start justify-between gap-2 rounded-sm bg-bg p-3 text-[13px]">
+                                    <div className="flex flex-col">
+                                        <span className="font-bold">{t('Billing address')}</span>
+                                        {selected.address.length ? selected.address.map((l) => <span key={l}>{l}</span>) : <span className="text-muted">{t('None (optional)')}</span>}
+                                    </div>
+                                    {canManageCustomers && (
+                                        <a href={`/customers/${selected.id}/edit`} target="_blank" rel="noopener" className="min-h-11 py-2 font-bold text-brand">
+                                            {selected.address.length ? t('Edit customer details') : t('Add address')}
+                                        </a>
+                                    )}
+                                </div>
+                            )}
+                            {canManageCustomers && (
+                                <button
+                                    type="button"
+                                    onClick={() => form.setData({ ...form.data, customer_id: null, new_customer: blankCustomer() })}
+                                    className="min-h-11 self-start py-2 text-sm font-bold text-brand"
+                                >
+                                    + {t('Add a new customer')}
+                                </button>
+                            )}
+                        </>
                     )}
                 </Card>
 
@@ -424,7 +532,7 @@ export function DocumentForm({ type, document, initial, customers, products, def
 
                 <Card title={t('Dates and notes')}>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        {text('issue_date', t('Issue date'), { type: 'date', hint: t('Leave empty to use the day you issue it.') })}
+                        {!revising && text('issue_date', t('Issue date'), { type: 'date', hint: t('Leave empty to use the day you issue it.') })}
                         {isInvoice
                             ? text('due_date', t('Payment due date'), { type: 'date', hint: t('Leave empty for :days days after issue.', { days: defaults.paymentTermsDays }) })
                             : text('valid_until', t('Valid until'), { type: 'date', hint: t('Leave empty for :days days after issue.', { days: defaults.quotationValidDays }) })}
@@ -443,12 +551,14 @@ export function DocumentForm({ type, document, initial, customers, products, def
                 </Card>
 
                 <div className="sticky bottom-[84px] z-10 flex flex-wrap items-center justify-end gap-3 rounded-md border border-line bg-panel p-3 lg:bottom-4">
-                    <span className="hidden grow text-sm text-muted sm:block">{t('Saved as a draft. You can still change it until you issue it.')}</span>
+                    <span className="hidden grow text-sm text-muted sm:block">
+                        {revising ? t('Saving creates revision :rev with the same number.', { rev: revising.nextRevision }) : t('Saved as a draft. You can still change it until you issue it.')}
+                    </span>
                     <Link href={document ? `${base}/${document.id}` : base} className="inline-flex min-h-12 items-center rounded-md px-4 font-bold text-brand">
                         {t('Cancel')}
                     </Link>
                     <Button type="submit" variant="primary" disabled={form.processing}>
-                        {t('Save draft')}
+                        {revising ? t('Save revision') : t('Save draft')}
                     </Button>
                 </div>
             </form>

@@ -129,6 +129,29 @@ abstract class SalesDocumentController extends Controller
         return redirect()->route("{$this->section()}.show", $doc)->with('success', __('Draft saved.'));
     }
 
+    protected function reviseForm(Request $request, SalesDocument $doc): Response
+    {
+        $this->authorize('revise', $doc);
+
+        return Inertia::render("{$this->section()}/form", [
+            ...$this->formOptions($request),
+            'document' => ['id' => $doc->id],
+            'initial' => SalesDocumentPresenter::form($doc),
+            'revising' => ['number' => $doc->number, 'nextRevision' => $doc->revision + 1],
+        ]);
+    }
+
+    protected function reviseSave(SalesDocumentRequest $request, SalesDocument $doc): RedirectResponse
+    {
+        $this->authorize('revise', $doc);
+        $this->authorizeNewCustomer($request);
+        $data = $request->validated();
+        $doc = $this->service->revise($doc, $data, $data['revision_reason'], $request->user());
+
+        return redirect()->route("{$this->section()}.show", $doc)
+            ->with('success', __(':number revised (revision :rev). Send it to the client again.', ['number' => $doc->number, 'rev' => $doc->revision]));
+    }
+
     protected function destroyDocument(Request $request, SalesDocument $doc): RedirectResponse
     {
         $this->authorize('delete', $doc);
@@ -166,9 +189,12 @@ abstract class SalesDocumentController extends Controller
             $filename = __('Draft').'-'.$doc->id.'.pdf';
         } else {
             $this->authorize('send', $doc);
-            $file = $this->pdf->fileFor($doc->latestSnapshot()->firstOrFail());
+            $snapshot = $request->filled('version')
+                ? $doc->snapshots()->where('version', $request->integer('version'))->firstOrFail()
+                : $doc->latestSnapshot()->firstOrFail();
+            $file = $this->pdf->fileFor($snapshot);
             $bytes = $this->pdf->contents($file);
-            $filename = $doc->number.'.pdf';
+            $filename = $doc->number.($snapshot->version > 1 ? '-rev'.$snapshot->version : '').'.pdf';
 
             if ($request->boolean('download')) {
                 $this->logDelivery($request, $doc, 'download', 'sent');
@@ -255,7 +281,7 @@ abstract class SalesDocumentController extends Controller
 
         return [
             'customers' => Customer::forCompany($companyId)->where('is_active', true)->orderBy('name')
-                ->get(['id', 'name', 'phone'])->map(fn ($c) => ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone]),
+                ->get()->map(fn (Customer $c) => ['id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'address' => $c->addressLines()]),
             'products' => Product::forCompany($companyId)->where('is_active', true)->orderBy('name')->get()
                 ->map(fn (Product $p) => [
                     'id' => $p->id, 'sku' => $p->sku, 'name' => $p->name, 'description' => $p->description,

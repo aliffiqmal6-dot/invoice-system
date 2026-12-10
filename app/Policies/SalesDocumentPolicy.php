@@ -72,6 +72,17 @@ class SalesDocumentPolicy
             && $user->can(Permission::DocumentsSend->value);
     }
 
+    /** Change an issued document in a controlled revision (same number, reason required). */
+    public function revise(User $user, SalesDocument $doc): bool
+    {
+        $allowed = $doc instanceof Quotation ? ['issued', 'accepted'] : ['issued'];
+
+        return $this->sameCompany($user, $doc)
+            && in_array($doc->status, $allowed, true)
+            && ! ($doc instanceof Quotation && Invoice::where('quotation_id', $doc->id)->exists())
+            && $user->can($this->issuePermission($doc));
+    }
+
     public function respond(User $user, Quotation $quotation): bool
     {
         return $this->sameCompany($user, $quotation) && $user->can(Permission::QuotationsIssue->value);

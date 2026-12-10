@@ -42,6 +42,16 @@ class InvoiceController extends SalesDocumentController
         return $this->updateDocument($request, $invoice);
     }
 
+    public function revise(Request $request, Invoice $invoice): Response
+    {
+        return $this->reviseForm($request, $invoice);
+    }
+
+    public function reviseUpdate(SalesDocumentRequest $request, Invoice $invoice): RedirectResponse
+    {
+        return $this->reviseSave($request, $invoice);
+    }
+
     public function destroy(Request $request, Invoice $invoice): RedirectResponse
     {
         return $this->destroyDocument($request, $invoice);

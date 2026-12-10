@@ -41,6 +41,9 @@ abstract class SalesDocument extends Model
             'discount_sen' => 'integer',
             'tax_sen' => 'integer',
             'total_sen' => 'integer',
+            'revision' => 'integer',
+            'revising' => 'boolean',
+            'revised_at' => 'immutable_datetime',
         ];
     }
 

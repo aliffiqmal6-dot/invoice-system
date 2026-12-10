@@ -14,7 +14,7 @@
         'bank' => 'Maklumat bayaran', 'bank_name' => 'Bank', 'account_name' => 'Nama akaun', 'account_no' => 'No. akaun',
         'notes' => 'Catatan', 'terms' => 'Terma dan syarat', 'ssm' => 'No. SSM', 'tin' => 'TIN', 'sst' => 'No. SST',
         'from_quotation' => 'Rujukan sebut harga', 'draft' => 'DRAF', 'reg' => 'No. pendaftaran', 'attn' => 'U.P.',
-        'tel' => 'Tel', 'email' => 'E-mel',
+        'tel' => 'Tel', 'email' => 'E-mel', 'revision' => 'Semakan',
     ] : [
         'quotation' => 'QUOTATION', 'invoice' => 'INVOICE', 'no' => 'No.', 'date' => 'Date',
         'valid_until' => 'Valid until', 'due_date' => 'Payment due', 'bill_to' => 'Bill to',
@@ -25,7 +25,7 @@
         'bank' => 'Payment details', 'bank_name' => 'Bank', 'account_name' => 'Account name', 'account_no' => 'Account no.',
         'notes' => 'Notes', 'terms' => 'Terms and conditions', 'ssm' => 'SSM no.', 'tin' => 'TIN', 'sst' => 'SST no.',
         'from_quotation' => 'Quotation reference', 'draft' => 'DRAFT', 'reg' => 'Registration no.', 'attn' => 'Attn.',
-        'tel' => 'Tel', 'email' => 'Email',
+        'tel' => 'Tel', 'email' => 'Email', 'revision' => 'Revision',
     ];
 
     $date = fn (?string $d) => $d ? CarbonImmutable::parse($d)->locale($ms ? 'ms' : 'en')->translatedFormat('j M Y') : '-';
@@ -93,6 +93,9 @@
             <p class="title">{{ $L[$doc['type']] }}</p>
             <table class="meta">
                 <tr><td class="r muted">{{ $L['no'] }}</td><td class="r bold" style="width: 52%;">{{ $doc['number'] ?? $L['draft'] }}</td></tr>
+                @if (($doc['revision'] ?? 1) > 1)
+                    <tr><td class="r muted">{{ $L['revision'] }}</td><td class="r">{{ $doc['revision'] }} ({{ $date(substr($doc['revised_at'] ?? '', 0, 10) ?: null) }})</td></tr>
+                @endif
                 <tr><td class="r muted">{{ $L['date'] }}</td><td class="r">{{ $date($doc['issue_date']) }}</td></tr>
                 @if (! $isInvoice)
                     <tr><td class="r muted">{{ $L['valid_until'] }}</td><td class="r">{{ $date($doc['valid_until'] ?? null) }}</td></tr>

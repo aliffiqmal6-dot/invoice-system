@@ -42,6 +42,16 @@ class QuotationController extends SalesDocumentController
         return $this->updateDocument($request, $quotation);
     }
 
+    public function revise(Request $request, Quotation $quotation): Response
+    {
+        return $this->reviseForm($request, $quotation);
+    }
+
+    public function reviseUpdate(SalesDocumentRequest $request, Quotation $quotation): RedirectResponse
+    {
+        return $this->reviseSave($request, $quotation);
+    }
+
     public function destroy(Request $request, Quotation $quotation): RedirectResponse
     {
         return $this->destroyDocument($request, $quotation);

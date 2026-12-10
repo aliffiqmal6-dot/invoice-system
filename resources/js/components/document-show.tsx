@@ -27,6 +27,8 @@ export interface DocumentDetail {
     issuedAt: string | null;
     issuedBy: string | null;
     snapshot: { version: number; template: string; sha256: string } | null;
+    revision: number;
+    versions: { version: number; createdAt: string; reason: string | null; total: string }[];
     links: { id: number; expiresAt: string; revoked: boolean; usable: boolean; views: number; lastViewedAt: string | null }[];
     deliveries: { channel: string; status: string; at: string; by: string | null }[];
     acceptance?: { at: string; method: string; name: string | null; note: string | null } | null;
@@ -36,7 +38,7 @@ export interface DocumentDetail {
     installments?: { label: string; dueDate: string | null; amount: string }[];
     balance?: string;
     void?: { at: string; reason: string } | null;
-    can: { update: boolean; issue: boolean; send: boolean; duplicate: boolean; respond?: boolean; convert?: boolean; void?: boolean };
+    can: { update: boolean; issue: boolean; send: boolean; duplicate: boolean; revise: boolean; respond?: boolean; convert?: boolean; void?: boolean };
 }
 
 type DialogKind = 'issue' | 'delete' | 'accept' | 'reject' | 'void' | null;
@@ -69,8 +71,18 @@ export function DocumentShow({ document: doc, company }: { document: DocumentDet
                 eyebrow={typeLabel}
                 title={doc.number ?? t('Draft')}
                 actions={
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {doc.revision > 1 && <span className="text-sm font-bold text-muted">{t('Revision :rev', { rev: doc.revision })}</span>}
                         <StatusBadge status={doc.status} overdue={doc.overdue} />
+                        {doc.can.revise && (
+                            <Link
+                                href={`${base}/revise`}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line-strong bg-panel px-4 font-bold hover:bg-panel-2"
+                            >
+                                <Pencil aria-hidden className="size-5" />
+                                {t('Edit (revise)')}
+                            </Link>
+                        )}
                     </div>
                 }
             />
@@ -340,6 +352,28 @@ export function DocumentShow({ document: doc, company }: { document: DocumentDet
                                             {formatDateTime(d.at, locale)}
                                             {d.by ? ` · ${d.by}` : ''}
                                         </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card>
+                    )}
+
+                    {doc.versions.length > 1 && (
+                        <Card title={t('Versions')} description={t('Every version the client may have received is kept.')}>
+                            <ul className="flex flex-col gap-2">
+                                {doc.versions.map((v) => (
+                                    <li key={v.version} className="flex flex-col gap-0.5 rounded-sm bg-bg p-3 text-[13px]">
+                                        <span className="font-bold">
+                                            {t('Revision :rev', { rev: v.version })}
+                                            {v.version === doc.revision ? ` · ${t('current')}` : ''}
+                                        </span>
+                                        <span className="text-muted">
+                                            {formatDateTime(v.createdAt, locale)} · {v.total}
+                                        </span>
+                                        {v.reason && <span>{v.reason}</span>}
+                                        <a href={`${base}/pdf?version=${v.version}`} target="_blank" rel="noopener" className="min-h-11 self-start py-2 font-bold text-brand">
+                                            {t('Open PDF')}
+                                        </a>
                                     </li>
                                 ))}
                             </ul>

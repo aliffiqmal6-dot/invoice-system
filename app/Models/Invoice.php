@@ -17,6 +17,7 @@ class Invoice extends SalesDocument
 
     protected $attributes = [
         'status' => 'draft', 'service_status' => 'scheduled', 'discount_type' => 'none', 'discount_value' => 0, 'currency' => 'MYR',
+        'revision' => 1, 'revising' => false,
     ];
 
     protected function casts(): array

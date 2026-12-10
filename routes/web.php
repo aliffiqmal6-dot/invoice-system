@@ -38,6 +38,8 @@ Route::middleware('auth')->group(function () {
             Route::resource($name, $controller);
             Route::prefix("{$name}/{{$param}}")->name("{$name}.")->controller($controller)->group(function () {
                 Route::post('issue', 'issue')->name('issue');
+                Route::get('revise', 'revise')->name('revise');
+                Route::put('revise', 'reviseUpdate')->name('revise.update');
                 Route::post('duplicate', 'duplicate')->name('duplicate');
                 Route::get('pdf', 'pdf')->name('pdf');
                 Route::post('share', 'share')->name('share');
