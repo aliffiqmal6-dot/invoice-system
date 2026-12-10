@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Financial documents are never served directly from disk; they go through authorised routes.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

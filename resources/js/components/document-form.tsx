@@ -1,0 +1,361 @@
+import { Link, useForm } from '@inertiajs/react';
+import { Plus, Trash2 } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { discountSen, formatSen, lineAmountSen, parseSen } from '@/lib/format';
+import { useT } from '@/lib/i18n';
+import { Button, Card, Field, Input, PageHeader, Select, Textarea } from './ui';
+
+export interface LineInput {
+    product_id: number | null;
+    description: string;
+    details: string;
+    quantity: string;
+    unit: string;
+    unit_price: string;
+}
+
+export interface InstallmentInput {
+    label: string;
+    due_date: string;
+    amount: string;
+}
+
+export interface DocumentInput {
+    customer_id: number | null;
+    issue_date: string;
+    valid_until?: string;
+    due_date?: string;
+    event_date: string;
+    event_time: string;
+    venue: string;
+    duration: string;
+    booking_reference: string;
+    notes: string;
+    terms: string;
+    discount_type: string;
+    discount_value: string;
+    items: LineInput[];
+    installments?: InstallmentInput[];
+}
+
+export interface DocumentFormProps {
+    type: 'quotation' | 'invoice';
+    document: { id: number } | null;
+    initial: DocumentInput;
+    customers: { id: number; name: string; phone: string | null }[];
+    products: { id: number; sku: string; name: string; description: string | null; unit: string; unitPrice: string }[];
+    defaults: { paymentTermsDays: number; quotationValidDays: number; hasBankDetails: boolean };
+    canManageCustomers: boolean;
+}
+
+const emptyLine = (): LineInput => ({ product_id: null, description: '', details: '', quantity: '1', unit: '', unit_price: '' });
+
+export function DocumentForm({ type, document, initial, customers, products, defaults, canManageCustomers }: DocumentFormProps) {
+    const t = useT();
+    const isInvoice = type === 'invoice';
+    const base = isInvoice ? '/invoices' : '/quotations';
+    const form = useForm<DocumentInput>({
+        ...initial,
+        items: initial.items.length ? initial.items : [emptyLine()],
+        installments: isInvoice ? (initial.installments ?? []) : undefined,
+    });
+    const err = form.errors as Record<string, string | undefined>;
+
+    const amounts = form.data.items.map((l) => lineAmountSen(l.quantity, l.unit_price));
+    const subtotal = amounts.reduce<bigint>((sum, a) => sum + (a ?? 0n), 0n);
+    const discount = discountSen(subtotal, form.data.discount_type, form.data.discount_value);
+    const total = subtotal - discount;
+    const installmentSum = (form.data.installments ?? []).reduce<bigint>((sum, i) => sum + (parseSen(i.amount) ?? 0n), 0n);
+
+    const setLine = (index: number, patch: Partial<LineInput>) =>
+        form.setData(
+            'items',
+            form.data.items.map((l, i) => (i === index ? { ...l, ...patch } : l)),
+        );
+
+    const pickProduct = (index: number, productId: string) => {
+        const p = products.find((x) => String(x.id) === productId);
+        if (!p) return setLine(index, { product_id: null });
+        setLine(index, { product_id: p.id, description: p.name, details: p.description ?? '', unit: p.unit, unit_price: p.unitPrice });
+    };
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault();
+        if (document) form.put(`${base}/${document.id}`);
+        else form.post(base);
+    };
+
+    const text = (name: keyof DocumentInput, label: string, opts: { type?: string; hint?: string } = {}) => (
+        <Field label={label} error={err[name]} hint={opts.hint}>
+            {(id, d) => (
+                <Input
+                    id={id}
+                    type={opts.type ?? 'text'}
+                    value={String(form.data[name] ?? '')}
+                    onChange={(e) => form.setData(name, e.target.value as never)}
+                    aria-describedby={d}
+                    aria-invalid={Boolean(err[name])}
+                />
+            )}
+        </Field>
+    );
+
+    const title = document ? (isInvoice ? t('Edit invoice draft') : t('Edit quotation draft')) : isInvoice ? t('New invoice') : t('New quotation');
+
+    return (
+        <>
+            <PageHeader eyebrow={isInvoice ? t('Invoices') : t('Quotations')} title={title} />
+
+            <form onSubmit={submit} className="flex max-w-[960px] flex-col gap-4" noValidate>
+                <Card title={t('Customer')}>
+                    {customers.length === 0 ? (
+                        <p className="text-sm text-muted">{t('No customers yet.')}</p>
+                    ) : (
+                        <Field label={t('Customer')} error={err.customer_id}>
+                            {(id, d) => (
+                                <Select
+                                    id={id}
+                                    value={form.data.customer_id ?? ''}
+                                    onChange={(e) => form.setData('customer_id', e.target.value ? Number(e.target.value) : null)}
+                                    aria-describedby={d}
+                                    aria-invalid={Boolean(err.customer_id)}
+                                >
+                                    <option value="">{t('Choose a customer')}</option>
+                                    {customers.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </Select>
+                            )}
+                        </Field>
+                    )}
+                    {canManageCustomers && (
+                        <Link href={`/customers/create?return_to=${isInvoice ? 'invoices' : 'quotations'}`} className="min-h-11 self-start py-2 text-sm font-bold text-brand">
+                            + {t('Add a new customer')}
+                        </Link>
+                    )}
+                </Card>
+
+                <Card title={t('Event')}>
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        {text('event_date', t('Event date'), { type: 'date' })}
+                        {text('event_time', t('Time'), { hint: t('For example 8.00 pm – 12.00 am') })}
+                        {text('duration', t('Duration'), { hint: t('For example 4 hours') })}
+                        {text('booking_reference', t('Booking reference'))}
+                    </div>
+                    {text('venue', t('Venue'))}
+                </Card>
+
+                <Card title={t('Items')} description={t('Amounts are recalculated by the system when you save.')}>
+                    {err.items && (
+                        <p role="alert" className="text-sm font-semibold text-bad">
+                            {err.items}
+                        </p>
+                    )}
+                    <ol className="flex flex-col gap-3">
+                        {form.data.items.map((line, i) => (
+                            <li key={i} className="flex flex-col gap-3 rounded-md border border-line bg-bg p-3">
+                                <div className="flex items-center gap-2">
+                                    <span className="text-sm font-bold text-muted">#{i + 1}</span>
+                                    {products.length > 0 && (
+                                        <label className="grow">
+                                            <span className="sr-only">{t('Product for line :n', { n: i + 1 })}</span>
+                                            <Select value={line.product_id ?? ''} onChange={(e) => pickProduct(i, e.target.value)} className="min-h-11">
+                                                <option value="">{t('Choose from products (optional)')}</option>
+                                                {products.map((p) => (
+                                                    <option key={p.id} value={p.id}>
+                                                        {p.name} · RM {p.unitPrice}
+                                                    </option>
+                                                ))}
+                                            </Select>
+                                        </label>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => form.setData('items', form.data.items.filter((_, x) => x !== i))}
+                                        disabled={form.data.items.length === 1}
+                                        aria-label={t('Remove line :n', { n: i + 1 })}
+                                        className="ml-auto inline-flex size-11 items-center justify-center rounded-sm text-bad hover:bg-soft disabled:opacity-30"
+                                    >
+                                        <Trash2 aria-hidden className="size-5" />
+                                    </button>
+                                </div>
+                                <Field label={t('Description')} error={err[`items.${i}.description`]}>
+                                    {(id, d) => <Input id={id} value={line.description} onChange={(e) => setLine(i, { description: e.target.value })} aria-describedby={d} />}
+                                </Field>
+                                <Field label={t('Details (optional)')}>
+                                    {(id) => <Textarea id={id} value={line.details} onChange={(e) => setLine(i, { details: e.target.value })} className="min-h-16" />}
+                                </Field>
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                    <Field label={t('Quantity')} error={err[`items.${i}.quantity`]}>
+                                        {(id, d) => <Input id={id} inputMode="decimal" value={line.quantity} onChange={(e) => setLine(i, { quantity: e.target.value })} aria-describedby={d} />}
+                                    </Field>
+                                    <Field label={t('Unit')}>
+                                        {(id) => <Input id={id} value={line.unit} onChange={(e) => setLine(i, { unit: e.target.value })} placeholder={t('pakej')} />}
+                                    </Field>
+                                    <Field label={t('Unit price (RM)')} error={err[`items.${i}.unit_price`]}>
+                                        {(id, d) => <Input id={id} inputMode="decimal" value={line.unit_price} onChange={(e) => setLine(i, { unit_price: e.target.value })} aria-describedby={d} />}
+                                    </Field>
+                                    <div className="flex flex-col gap-1.5">
+                                        <span className="text-sm font-bold">{t('Amount')}</span>
+                                        <span className="flex min-h-12 items-center justify-end rounded-sm bg-panel-2 px-3 font-semibold">
+                                            {amounts[i] === null ? '—' : formatSen(amounts[i]!)}
+                                        </span>
+                                    </div>
+                                </div>
+                            </li>
+                        ))}
+                    </ol>
+                    <Button onClick={() => form.setData('items', [...form.data.items, emptyLine()])} className="self-start">
+                        <Plus aria-hidden className="size-5" />
+                        {t('Add line')}
+                    </Button>
+
+                    <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-end">
+                        <div className="grid grow gap-3 sm:grid-cols-2">
+                            <Field label={t('Discount')}>
+                                {(id) => (
+                                    <Select id={id} value={form.data.discount_type} onChange={(e) => form.setData('discount_type', e.target.value)}>
+                                        <option value="none">{t('No discount')}</option>
+                                        <option value="percent">{t('Percentage (%)')}</option>
+                                        <option value="amount">{t('Amount (RM)')}</option>
+                                    </Select>
+                                )}
+                            </Field>
+                            {form.data.discount_type !== 'none' && (
+                                <Field label={form.data.discount_type === 'percent' ? t('Discount (%)') : t('Discount (RM)')} error={err.discount_value}>
+                                    {(id, d) => (
+                                        <Input id={id} inputMode="decimal" value={form.data.discount_value} onChange={(e) => form.setData('discount_value', e.target.value)} aria-describedby={d} />
+                                    )}
+                                </Field>
+                            )}
+                        </div>
+                        <dl className="flex min-w-64 flex-col gap-1 rounded-md bg-bg p-3 text-sm">
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-muted">{t('Subtotal')}</dt>
+                                <dd>{formatSen(subtotal)}</dd>
+                            </div>
+                            {discount > 0n && (
+                                <div className="flex justify-between gap-4">
+                                    <dt className="text-muted">{t('Discount')}</dt>
+                                    <dd>- {formatSen(discount)}</dd>
+                                </div>
+                            )}
+                            <div className="flex justify-between gap-4">
+                                <dt className="text-muted">{t('Tax')}</dt>
+                                <dd className="text-muted">{t('Not applied')}</dd>
+                            </div>
+                            <div className="flex justify-between gap-4 border-t border-line pt-1 font-head text-lg font-extrabold">
+                                <dt>{t('Total')}</dt>
+                                <dd>{formatSen(total < 0n ? 0n : total)}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                    <p className="text-[13px] text-muted">{t('Tax is not applied until the tax settings are verified and approved.')}</p>
+                </Card>
+
+                {isInvoice && (
+                    <Card title={t('Deposit schedule (optional)')} description={t('For example 50% deposit and 50% balance. The amounts must add up to the total.')}>
+                        {(form.data.installments ?? []).map((row, i) => (
+                            <div key={i} className="grid items-end gap-3 rounded-md border border-line bg-bg p-3 sm:grid-cols-[1fr_10rem_10rem_auto]">
+                                <Field label={t('Label')} error={err[`installments.${i}.label`]}>
+                                    {(id) => (
+                                        <Input
+                                            id={id}
+                                            value={row.label}
+                                            onChange={(e) => form.setData('installments', form.data.installments!.map((r, x) => (x === i ? { ...r, label: e.target.value } : r)))}
+                                        />
+                                    )}
+                                </Field>
+                                <Field label={t('Due date')}>
+                                    {(id) => (
+                                        <Input
+                                            id={id}
+                                            type="date"
+                                            value={row.due_date}
+                                            onChange={(e) => form.setData('installments', form.data.installments!.map((r, x) => (x === i ? { ...r, due_date: e.target.value } : r)))}
+                                        />
+                                    )}
+                                </Field>
+                                <Field label={t('Amount (RM)')} error={err[`installments.${i}.amount`]}>
+                                    {(id) => (
+                                        <Input
+                                            id={id}
+                                            inputMode="decimal"
+                                            value={row.amount}
+                                            onChange={(e) => form.setData('installments', form.data.installments!.map((r, x) => (x === i ? { ...r, amount: e.target.value } : r)))}
+                                        />
+                                    )}
+                                </Field>
+                                <button
+                                    type="button"
+                                    aria-label={t('Remove')}
+                                    onClick={() => form.setData('installments', form.data.installments!.filter((_, x) => x !== i))}
+                                    className="inline-flex size-12 items-center justify-center rounded-sm text-bad hover:bg-soft"
+                                >
+                                    <Trash2 aria-hidden className="size-5" />
+                                </button>
+                            </div>
+                        ))}
+                        {err.installments && <p className="text-sm font-semibold text-bad">{err.installments}</p>}
+                        <div className="flex flex-wrap gap-2">
+                            <Button onClick={() => form.setData('installments', [...(form.data.installments ?? []), { label: '', due_date: '', amount: '' }])}>
+                                <Plus aria-hidden className="size-5" />
+                                {t('Add payment')}
+                            </Button>
+                            {(form.data.installments ?? []).length === 0 && total > 0n && (
+                                <Button
+                                    onClick={() => {
+                                        const half = total / 2n;
+                                        form.setData('installments', [
+                                            { label: t('Deposit 50%'), due_date: '', amount: formatSen(half, false).replace(/,/g, '') },
+                                            { label: t('Balance 50%'), due_date: form.data.event_date, amount: formatSen(total - half, false).replace(/,/g, '') },
+                                        ]);
+                                    }}
+                                >
+                                    {t('Split 50 / 50')}
+                                </Button>
+                            )}
+                        </div>
+                        {(form.data.installments ?? []).length > 0 && installmentSum !== total && (
+                            <p className="text-sm font-semibold text-warn">
+                                {t('Schedule adds up to :sum but the total is :total.', { sum: formatSen(installmentSum), total: formatSen(total) })}
+                            </p>
+                        )}
+                    </Card>
+                )}
+
+                <Card title={t('Dates and notes')}>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {text('issue_date', t('Issue date'), { type: 'date', hint: t('Leave empty to use the day you issue it.') })}
+                        {isInvoice
+                            ? text('due_date', t('Payment due date'), { type: 'date', hint: t('Leave empty for :days days after issue.', { days: defaults.paymentTermsDays }) })
+                            : text('valid_until', t('Valid until'), { type: 'date', hint: t('Leave empty for :days days after issue.', { days: defaults.quotationValidDays }) })}
+                    </div>
+                    <Field label={t('Notes for the client')} error={err.notes}>
+                        {(id) => <Textarea id={id} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />}
+                    </Field>
+                    <Field label={t('Terms')} hint={t('Leave empty to use the terms in company settings.')} error={err.terms}>
+                        {(id, d) => <Textarea id={id} value={form.data.terms} onChange={(e) => form.setData('terms', e.target.value)} aria-describedby={d} />}
+                    </Field>
+                    {isInvoice && !defaults.hasBankDetails && (
+                        <p className="rounded-sm border border-warn p-3 text-sm font-semibold text-warn">
+                            {t('Bank details are not set in company settings, so the invoice will not show where to pay.')}
+                        </p>
+                    )}
+                </Card>
+
+                <div className="sticky bottom-[84px] z-10 flex flex-wrap items-center justify-end gap-3 rounded-md border border-line bg-panel p-3 lg:bottom-4">
+                    <span className="grow text-sm text-muted">{t('Saved as a draft. You can still change it until you issue it.')}</span>
+                    <Link href={document ? `${base}/${document.id}` : base} className="inline-flex min-h-12 items-center rounded-md px-4 font-bold text-brand">
+                        {t('Cancel')}
+                    </Link>
+                    <Button type="submit" variant="primary" disabled={form.processing}>
+                        {t('Save draft')}
+                    </Button>
+                </div>
+            </form>
+        </>
+    );
+}

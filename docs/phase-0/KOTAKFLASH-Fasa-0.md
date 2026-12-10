@@ -337,7 +337,7 @@ Andaian: satu pembangun (dibantu AI) dan pemilik tersedia untuk semakan setiap f
 |---|---|---|
 | 0 | Dokumen ini + mockup HTML + pengesahan sumber LHDN/SST | 3–5 hari (termasuk menunggu jawapan) |
 | 1 | Scaffold, auth + MFA, peranan, tetapan syarikat, sistem reka bentuk, PostgreSQL, CI | 1.5–2 minggu |
-| 2 | Pelanggan, produk, sebut harga, snapshot, penomboran, PDF pratonton/kongsi | 2–3 minggu |
+| 2 | Pelanggan, produk, sebut harga, snapshot, penomboran, PDF pratonton/kongsi **+ invois (draf/keluarkan/PDF), dipindah dari Fasa 3 atas arahan pemilik 2026-12-10** | 2–3 minggu |
 | 3 | CoA, enjin posting, invois, bayaran, resit, perbelanjaan | 3–4 minggu |
 | 4 | Perbankan, import HLB, penyesuaian, penyata, laporan, tutup tempoh | 3–4 minggu |
 | 5 | PWA, e-mel, pengukuhan keselamatan, sandaran/restore, UAT staging | 2–3 minggu |

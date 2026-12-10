@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import clsx from 'clsx';
-import { Building2, House, LogOut, Settings, UserRound } from 'lucide-react';
+import { Building2, FileText, House, LogOut, Menu, Package, ReceiptText, Settings, UserRound, Users } from 'lucide-react';
 import type { ComponentType, ReactNode } from 'react';
 import { Flash } from '@/components/flash';
 import { OfflineBanner, OnlineBadge } from '@/components/online-status';
@@ -15,38 +15,61 @@ interface NavItem {
 }
 
 /**
- * Only modules that work are listed. Sales, payments, banking and reports are added
- * to the menu in the phase that builds them, so there are no dead links.
+ * Only modules that work, and that this user may open, are listed. Payments, banking and
+ * reports are added in the phase that builds them, so there are no dead links.
  */
-function useNavItems(): NavItem[] {
+function useNavItems(): { desktop: NavItem[]; mobile: NavItem[] } {
     const t = useT();
     const { can } = usePage<SharedProps>().props;
 
-    const items: NavItem[] = [{ label: t('Home'), href: '/', icon: House, match: (url) => url === '/' }];
-
-    if (can.manageSettings || can.manageUsers) {
-        items.push({
-            label: t('Business'),
-            href: can.manageSettings ? '/settings/company' : '/settings/users',
-            icon: Building2,
-            match: (url) => url.startsWith('/settings/company') || url.startsWith('/settings/users'),
-        });
-    }
-
-    items.push({
+    const home: NavItem = { label: t('Home'), href: '/', icon: House, match: (url) => url === '/' };
+    const quotations: NavItem = { label: t('Quotations'), href: '/quotations', icon: FileText, match: (url) => url.startsWith('/quotations') };
+    const invoices: NavItem = { label: t('Invoices'), href: '/invoices', icon: ReceiptText, match: (url) => url.startsWith('/invoices') };
+    const customers: NavItem = { label: t('Customers'), href: '/customers', icon: Users, match: (url) => url.startsWith('/customers') };
+    const products: NavItem = { label: t('Products & packages'), href: '/products', icon: Package, match: (url) => url.startsWith('/products') };
+    const business: NavItem = {
+        label: t('Business'),
+        href: can.manageSettings ? '/settings/company' : '/settings/users',
+        icon: Building2,
+        match: (url) => url.startsWith('/settings/company') || url.startsWith('/settings/users'),
+    };
+    const account: NavItem = {
         label: t('My account'),
         href: '/settings/profile',
         icon: UserRound,
         match: (url) => url.startsWith('/settings/profile') || url.startsWith('/settings/security'),
-    });
+    };
+    const more: NavItem = {
+        label: t('More'),
+        href: '/more',
+        icon: Menu,
+        match: (url) => ['/more', '/products', '/settings'].some((p) => url.startsWith(p)),
+    };
 
-    return items;
+    const desktop = [
+        home,
+        ...(can.viewQuotations ? [quotations] : []),
+        ...(can.viewInvoices ? [invoices] : []),
+        ...(can.viewCustomers ? [customers] : []),
+        ...(can.viewProducts ? [products] : []),
+        ...(can.manageSettings || can.manageUsers ? [business] : []),
+        account,
+    ];
+    const mobile = [
+        home,
+        ...(can.viewQuotations ? [quotations] : []),
+        ...(can.viewInvoices ? [invoices] : []),
+        ...(can.viewCustomers ? [customers] : []),
+        more,
+    ];
+
+    return { desktop, mobile };
 }
 
 export default function AppLayout({ title, children }: { title: string; children: ReactNode }) {
     const t = useT();
     const { auth, url } = { ...usePage<SharedProps>().props, url: usePage().url };
-    const items = useNavItems();
+    const { desktop: items, mobile: mobileItems } = useNavItems();
     const path = url.split('?')[0] ?? '/';
 
     return (
@@ -97,7 +120,7 @@ export default function AppLayout({ title, children }: { title: string; children
                 aria-label={t('Main menu')}
                 className="fixed inset-x-0 bottom-0 z-40 flex h-[76px] items-stretch border-t border-line bg-panel px-2 pb-3 lg:hidden"
             >
-                {items.map((item) => (
+                {mobileItems.map((item) => (
                     <Link
                         key={item.href}
                         href={item.href}

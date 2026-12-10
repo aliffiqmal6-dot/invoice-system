@@ -19,7 +19,19 @@ export interface SharedProps {
         user: AuthUser | null;
         company: { name: string } | null;
     };
-    can: { manageSettings?: boolean; manageUsers?: boolean };
-    flash: { success?: string | null; error?: string | null; status?: string | null };
+    can: {
+        manageSettings?: boolean;
+        manageUsers?: boolean;
+        viewCustomers?: boolean;
+        viewProducts?: boolean;
+        viewQuotations?: boolean;
+        viewInvoices?: boolean;
+    };
+    flash: {
+        success?: string | null;
+        error?: string | null;
+        status?: string | null;
+        shareLink?: { url: string; channel: string; expiresAt: string } | null;
+    };
     errors: Record<string, string>;
 }

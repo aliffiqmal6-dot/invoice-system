@@ -4,7 +4,7 @@ Sistem invois dan perakaunan asas untuk KOTAKFLASH (photobooth, milikan tunggal)
 Laravel 13 + React (TypeScript) + Inertia + Tailwind CSS + PostgreSQL.
 
 Dokumen reka bentuk: [`docs/phase-0/KOTAKFLASH-Fasa-0.md`](docs/phase-0/KOTAKFLASH-Fasa-0.md).
-Laporan fasa semasa: [`docs/phase-1/LAPORAN-Fasa-1.md`](docs/phase-1/LAPORAN-Fasa-1.md).
+Laporan fasa: [Fasa 1](docs/phase-1/LAPORAN-Fasa-1.md) · [Fasa 2](docs/phase-2/LAPORAN-Fasa-2.md).
 Aplikasi statik lama (localStorage) disimpan dalam [`legacy/`](legacy/) untuk rujukan sahaja.
 
 ## Status
@@ -12,9 +12,9 @@ Aplikasi statik lama (localStorage) disimpan dalam [`legacy/`](legacy/) untuk ru
 | Fasa | Kandungan | Status |
 |---|---|---|
 | 0 | Audit, reka bentuk, mockup | Selesai |
-| 1 | Scaffold, log masuk + 2FA, peranan, tetapan syarikat, sistem reka bentuk, PostgreSQL, CI | **Menunggu kelulusan** |
-| 2 | Pelanggan, produk, sebut harga, PDF | Belum |
-| 3 | Enjin perakaunan, invois, bayaran, resit, perbelanjaan | Belum |
+| 1 | Scaffold, log masuk + 2FA, peranan, tetapan syarikat, sistem reka bentuk, PostgreSQL, CI | Selesai |
+| 2 | Pelanggan, produk, sebut harga **dan invois**, penomboran, snapshot, PDF, kongsi kepada klien | **Menunggu kelulusan** |
+| 3 | Enjin perakaunan, bayaran, resit, perbelanjaan | Belum |
 
 ## Keperluan
 
@@ -59,6 +59,10 @@ npx tsc --noEmit
 ```
 app/Enums/                 Role, Permission (matriks kebenaran)
 app/Support/Audit/         AuditLogger (log audit append-only)
+app/Support/Money.php      Wang dalam sen, tanpa float
+app/Domain/Sales/          DocumentCalculator, SalesDocumentService (draf, keluarkan, terima, tukar, void)
+app/Domain/Documents/      Penomboran (FOR UPDATE), snapshot, PDF (dompdf), pautan klien
+resources/views/pdf/       Templat PDF A4
 app/Http/Middleware/       Request ID, header keselamatan, bahasa, 2FA wajib, pengguna aktif
 app/Http/Controllers/      Dashboard, Settings/* (controller nipis)
 app/Policies/              Company, User (skop syarikat)

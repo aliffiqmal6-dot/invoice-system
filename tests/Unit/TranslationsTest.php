@@ -45,6 +45,17 @@ class TranslationsTest extends TestCase
             foreach (['ssm_registration_no', 'address_line1', 'phone', 'email', 'bank_name', 'bank_account_no'] as $field) {
                 $this->assertArrayHasKey("field.{$field}", $dict, $locale);
             }
+            $dynamic = [
+                'status' => ['draft', 'issued', 'accepted', 'rejected', 'expired', 'voided', 'overdue'],
+                'category' => ['photobooth', 'booth_360', 'ai_booth', 'addon', 'other'],
+                'channel' => ['download', 'print', 'share', 'whatsapp_link', 'copy_link', 'email', 'client_view'],
+                'delivery' => ['queued', 'sent', 'failed', 'delivered', 'opened'],
+            ];
+            foreach ($dynamic as $group => $keys) {
+                foreach ($keys as $key) {
+                    $this->assertArrayHasKey("{$group}.{$key}", $dict, $locale);
+                }
+            }
         }
     }
 }

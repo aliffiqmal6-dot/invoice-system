@@ -41,11 +41,16 @@ class HandleInertiaRequests extends Middleware
             'can' => $user ? [
                 'manageSettings' => $user->can(Permission::SettingsManage->value),
                 'manageUsers' => $user->can(Permission::UsersManage->value),
+                'viewCustomers' => $user->can(Permission::CustomersView->value),
+                'viewProducts' => $user->can(Permission::ProductsView->value),
+                'viewQuotations' => $user->can(Permission::QuotationsDraft->value),
+                'viewInvoices' => $user->can(Permission::InvoicesDraft->value),
             ] : [],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
                 'status' => fn () => $request->session()->get('status'),
+                'shareLink' => fn () => $request->session()->get('shareLink'),
             ],
         ];
     }
