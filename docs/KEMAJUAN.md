@@ -1,6 +1,6 @@
 # Kemajuan projek KOTAKFLASH
 
-Dikemas kini: 10 Dis 2026. Baca fail ini dahulu bila sambung kerja.
+Dikemas kini: 14 Dis 2026. Baca fail ini dahulu bila sambung kerja.
 
 ## Status semasa
 
@@ -38,7 +38,7 @@ Ujian: 128 lulus (PostgreSQL 16). Pint, TypeScript, build dan `composer audit` l
 1. Bantu deploy staging dan semak senarai §7 dalam panduan staging.
 2. **Fasa 3**: enjin perakaunan (double-entry), bayaran dan deposit, resit, perbelanjaan. Jawapan diperlukan dahulu:
    - peraturan pengiktirafan hasil, dan sama ada ada akauntan untuk mengesahkan;
-   - julat perolehan tahunan dan status SST;
+   - julat perolehan tahunan (status SST: **tidak berdaftar**, dijawab 14 Dis 2026, jadi cukai kekal 0);
    - baki pembukaan akaun bank dan tarikh mula buku.
 3. Selepas bayaran wujud: peraturan Edit invois yang sudah ada bayaran. Jumlah baharu tidak boleh kurang daripada bayaran yang diterima, atau perlu nota kredit.
 4. Nota kredit/debit (perlu sebelum MyInvois jika wajib).
